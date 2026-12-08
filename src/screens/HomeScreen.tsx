@@ -6,7 +6,6 @@ import {
   PlugsConnected,
   SlidersHorizontal,
   SpeakerSimpleSlash,
-  ThermometerSimple,
   Timer,
 } from "@phosphor-icons/react";
 import { motion, useReducedMotion } from "motion/react";
@@ -289,19 +288,8 @@ export function HomeScreen({
               </span>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-[var(--text-muted)]">
-              <span className="inline-flex items-center gap-1 rounded-full bg-[var(--surface-subtle)] px-2.5 py-1 text-[var(--text-primary)]">
-                <PlugsConnected size={14} aria-hidden="true" />
-                {bestRoom.sockets} ổ cắm
-              </span>
-              <span className="inline-flex items-center gap-1 rounded-full bg-[var(--surface-subtle)] px-2.5 py-1 text-[var(--text-primary)]">
-                <ThermometerSimple size={14} aria-hidden="true" />
-                {bestRoom.temp}°C
-              </span>
-              <span className="inline-flex items-center gap-1 rounded-full bg-[var(--surface-subtle)] px-2.5 py-1 text-[var(--text-primary)]">
-                <SpeakerSimpleSlash size={14} aria-hidden="true" />
-                {bestRoom.noise}
-              </span>
+            <div className="text-xs font-medium text-[var(--text-muted)]">
+              {bestRoom.sockets} ổ cắm · {bestRoom.temp}°C · {bestRoom.noise}
             </div>
           </div>
         </button>

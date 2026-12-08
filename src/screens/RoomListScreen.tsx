@@ -5,6 +5,7 @@ import {
   Heart,
   MagnifyingGlass,
   PlugsConnected,
+  SlidersHorizontal,
   SpeakerSimpleSlash,
   ThermometerSimple,
   UsersThree,
@@ -12,7 +13,7 @@ import {
   X,
 } from "@phosphor-icons/react";
 import { motion, useReducedMotion } from "motion/react";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { OccupancyMeter } from "@/components/OccupancyMeter";
 import { RoomPhoto } from "@/components/RoomPhoto";
 import { DEFAULT_FILTERS, TIME_SLOTS } from "@/data/rooms";
@@ -54,6 +55,15 @@ export function RoomListScreen({
 }: RoomListScreenProps) {
   const reduceMotion = useReducedMotion();
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
+
+  const activeFilterCount =
+    (filters.time !== "Hiện tại" ? 1 : 0) +
+    (!filters.availableOnly ? 1 : 0) +
+    (filters.socketOnly ? 1 : 0) +
+    (filters.coolOnly ? 1 : 0) +
+    (filters.quietOnly ? 1 : 0) +
+    (filters.groupOnly ? 1 : 0);
 
   useEffect(() => {
     if (focusSearchTrigger > 0) {
@@ -136,20 +146,13 @@ export function RoomListScreen({
       transition={{ duration: reduceMotion ? 0 : 0.2 }}
       className="space-y-4"
     >
-      {/* Filters Card */}
-      <section className="space-y-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-4 shadow-[0_12px_32px_rgba(15,23,42,0.05)]">
-        {/* Search Input with Explicit Label */}
-        <div className="space-y-2">
-          <label
-            htmlFor="room-search"
-            className="block text-xs font-semibold text-[var(--text-muted)]"
-          >
-            Tìm phòng tự học
-          </label>
-          <div className="relative flex items-center">
+      {/* Compact Search & Filter Bar */}
+      <section className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3.5 shadow-[0_10px_28px_rgba(15,23,42,0.04)]">
+        <div className="flex items-center gap-2">
+          <div className="relative flex flex-1 items-center">
             <MagnifyingGlass
               size={18}
-              className="pointer-events-none absolute left-3.5 text-[var(--text-muted)]"
+              className="pointer-events-none absolute left-3 text-[var(--text-muted)]"
               aria-hidden="true"
             />
             <input
@@ -158,125 +161,145 @@ export function RoomListScreen({
               type="text"
               value={filters.query}
               onChange={(event) => update({ query: event.target.value })}
-              placeholder="Nhập tên phòng, mã (TQB-301) hoặc tầng..."
-              className="min-h-[44px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] py-2.5 pl-10 pr-10 text-base font-medium text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
+              placeholder="Tìm tên phòng, mã (TQB-301)..."
+              aria-label="Tìm phòng tự học"
+              className="min-h-[42px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] py-2 pl-9 pr-9 text-sm font-medium text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
             />
             {filters.query && (
               <button
                 type="button"
                 onClick={() => update({ query: "" })}
                 aria-label="Xóa từ khóa tìm kiếm"
-                className="absolute right-2 inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--text-muted)] hover:bg-[var(--surface-card)] hover:text-[var(--text-primary)]"
+                className="absolute right-1.5 inline-flex h-7 w-7 items-center justify-center rounded-full text-[var(--text-muted)] hover:bg-[var(--surface-card)] hover:text-[var(--text-primary)]"
               >
-                <X size={16} aria-hidden="true" />
+                <X size={15} aria-hidden="true" />
               </button>
             )}
           </div>
-        </div>
 
-        {/* Time Slot Selector */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-[var(--text-muted)]">Khung giờ</span>
-            <span className="text-xs font-medium text-[var(--text-muted)]">
-              {filters.time === "Hiện tại" ? "Dữ liệu trực tiếp" : `Dự báo lúc ${filters.time}`}
-            </span>
-          </div>
-          <div className="no-scrollbar flex snap-x gap-2 overflow-x-auto pb-1">
-            {TIME_OPTIONS.map((slot) => {
-              const active = filters.time === slot;
-              return (
-                <button
-                  key={slot}
-                  type="button"
-                  onClick={() => update({ time: slot })}
-                  className={`min-h-[40px] shrink-0 snap-start rounded-xl border px-3.5 py-2 text-sm font-semibold whitespace-nowrap transition-transform active:scale-[0.98] ${
-                    active
-                      ? "border-[var(--accent)] bg-[var(--accent)] text-white"
-                      : "border-[var(--border-subtle)] bg-[var(--surface-subtle)] text-[var(--text-primary)] hover:border-[var(--accent-border)]"
-                  }`}
-                >
-                  {slot}
-                </button>
-              );
-            })}
-          </div>
+          <button
+            type="button"
+            onClick={() => setShowAdvancedFilters((v) => !v)}
+            aria-expanded={showAdvancedFilters}
+            className={`inline-flex min-h-[42px] shrink-0 items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition-colors active:scale-[0.98] ${
+              showAdvancedFilters || activeFilterCount > 0
+                ? "border-[var(--accent)] bg-[var(--accent-tint)] text-[var(--accent)] dark:text-[var(--accent-soft-text)]"
+                : "border-[var(--border-subtle)] bg-[var(--surface-subtle)] text-[var(--text-primary)]"
+            }`}
+          >
+            <SlidersHorizontal size={15} aria-hidden="true" />
+            <span>Lọc</span>
+            {activeFilterCount > 0 && (
+              <span className="inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[var(--accent)] px-1 font-mono text-[10px] font-bold text-white">
+                {activeFilterCount}
+              </span>
+            )}
+          </button>
         </div>
 
         {/* Building Segmented Control */}
-        <div className="space-y-2">
-          <span className="block text-xs font-semibold text-[var(--text-muted)]">Tòa nhà</span>
-          <div className="grid grid-cols-4 gap-1 rounded-xl bg-[var(--surface-subtle)] p-1">
-            {BUILDING_OPTIONS.map((item) => {
-              const active = filters.building === item;
-              return (
-                <button
-                  key={item}
-                  type="button"
-                  onClick={() => update({ building: item })}
-                  className={`relative min-h-[40px] rounded-lg px-2 py-1.5 text-sm font-semibold transition-colors ${
-                    active
-                      ? "text-white"
-                      : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-                  }`}
-                >
-                  {active && (
-                    <motion.span
-                      layoutId={reduceMotion ? undefined : "list-building-pill"}
-                      transition={
-                        reduceMotion
-                          ? { duration: 0 }
-                          : { type: "spring", stiffness: 420, damping: 34 }
-                      }
-                      className="absolute inset-0 rounded-lg bg-[var(--accent)]"
-                      aria-hidden="true"
-                    />
-                  )}
-                  <span className="relative z-10">{item}</span>
-                </button>
-              );
-            })}
-          </div>
+        <div className="grid grid-cols-4 gap-1 rounded-xl bg-[var(--surface-subtle)] p-1">
+          {BUILDING_OPTIONS.map((item) => {
+            const active = filters.building === item;
+            return (
+              <button
+                key={item}
+                type="button"
+                onClick={() => update({ building: item })}
+                className={`relative min-h-[36px] rounded-lg px-2 py-1 text-xs font-semibold transition-colors ${
+                  active
+                    ? "text-white"
+                    : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                }`}
+              >
+                {active && (
+                  <motion.span
+                    layoutId={reduceMotion ? undefined : "list-building-pill"}
+                    transition={
+                      reduceMotion
+                        ? { duration: 0 }
+                        : { type: "spring", stiffness: 420, damping: 34 }
+                    }
+                    className="absolute inset-0 rounded-lg bg-[var(--accent)]"
+                    aria-hidden="true"
+                  />
+                )}
+                <span className="relative z-10">{item}</span>
+              </button>
+            );
+          })}
         </div>
 
-        {/* Amenity Filter Chips */}
-        <div className="space-y-2">
-          <span className="block text-xs font-semibold text-[var(--text-muted)]">
-            Tiện ích & Môi trường
-          </span>
-          <div className="flex flex-wrap gap-2">
-            <FilterChip
-              active={filters.availableOnly}
-              label="Còn chỗ"
-              icon={<Check size={14} weight="bold" aria-hidden="true" />}
-              onClick={() => update({ availableOnly: !filters.availableOnly })}
-            />
-            <FilterChip
-              active={filters.socketOnly}
-              label="Nhiều ổ cắm"
-              icon={<PlugsConnected size={14} aria-hidden="true" />}
-              onClick={() => update({ socketOnly: !filters.socketOnly })}
-            />
-            <FilterChip
-              active={filters.coolOnly}
-              label="Điều hòa mát"
-              icon={<ThermometerSimple size={14} aria-hidden="true" />}
-              onClick={() => update({ coolOnly: !filters.coolOnly })}
-            />
-            <FilterChip
-              active={filters.quietOnly}
-              label="Yên tĩnh"
-              icon={<SpeakerSimpleSlash size={14} aria-hidden="true" />}
-              onClick={() => update({ quietOnly: !filters.quietOnly, groupOnly: false })}
-            />
-            <FilterChip
-              active={filters.groupOnly}
-              label="Học nhóm"
-              icon={<UsersThree size={14} aria-hidden="true" />}
-              onClick={() => update({ groupOnly: !filters.groupOnly, quietOnly: false })}
-            />
+        {/* Collapsible Time Slot & Amenity Filters */}
+        {showAdvancedFilters && (
+          <div className="space-y-3 border-t border-[var(--border-subtle)] pt-3">
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-[var(--text-muted)]">Khung giờ</span>
+                <span className="text-xs font-medium text-[var(--text-muted)]">
+                  {filters.time === "Hiện tại" ? "Trực tiếp" : `Dự báo ${filters.time}`}
+                </span>
+              </div>
+              <div className="no-scrollbar flex snap-x gap-1.5 overflow-x-auto pb-1">
+                {TIME_OPTIONS.map((slot) => {
+                  const active = filters.time === slot;
+                  return (
+                    <button
+                      key={slot}
+                      type="button"
+                      onClick={() => update({ time: slot })}
+                      className={`min-h-[34px] shrink-0 snap-start rounded-lg border px-3 py-1 text-xs font-semibold whitespace-nowrap transition-transform active:scale-[0.98] ${
+                        active
+                          ? "border-[var(--accent)] bg-[var(--accent)] text-white"
+                          : "border-[var(--border-subtle)] bg-[var(--surface-subtle)] text-[var(--text-primary)]"
+                      }`}
+                    >
+                      {slot}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <span className="block text-xs font-semibold text-[var(--text-muted)]">
+                Tiện ích & Không gian
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                <FilterChip
+                  active={filters.availableOnly}
+                  label="Còn chỗ"
+                  icon={<Check size={13} weight="bold" aria-hidden="true" />}
+                  onClick={() => update({ availableOnly: !filters.availableOnly })}
+                />
+                <FilterChip
+                  active={filters.socketOnly}
+                  label="Nhiều ổ cắm"
+                  icon={<PlugsConnected size={13} aria-hidden="true" />}
+                  onClick={() => update({ socketOnly: !filters.socketOnly })}
+                />
+                <FilterChip
+                  active={filters.coolOnly}
+                  label="Điều hòa mát"
+                  icon={<ThermometerSimple size={13} aria-hidden="true" />}
+                  onClick={() => update({ coolOnly: !filters.coolOnly })}
+                />
+                <FilterChip
+                  active={filters.quietOnly}
+                  label="Yên tĩnh"
+                  icon={<SpeakerSimpleSlash size={13} aria-hidden="true" />}
+                  onClick={() => update({ quietOnly: !filters.quietOnly, groupOnly: false })}
+                />
+                <FilterChip
+                  active={filters.groupOnly}
+                  label="Học nhóm"
+                  icon={<UsersThree size={13} aria-hidden="true" />}
+                  onClick={() => update({ groupOnly: !filters.groupOnly, quietOnly: false })}
+                />
+              </div>
+            </div>
           </div>
-        </div>
+        )}
       </section>
 
       {/* Result Count & Sort Control */}
@@ -401,21 +424,13 @@ export function RoomListScreen({
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-1.5 text-xs font-medium">
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[var(--surface-subtle)] px-2 py-0.5 text-[var(--text-primary)]">
-                      <PlugsConnected size={13} aria-hidden="true" />
-                      {room.sockets} ổ
-                    </span>
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[var(--surface-subtle)] px-2 py-0.5 text-[var(--text-primary)]">
-                      <ThermometerSimple size={13} aria-hidden="true" />
-                      {room.temp}°C
-                    </span>
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[var(--surface-subtle)] px-2 py-0.5 text-[var(--text-primary)]">
-                      {room.noise}
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-medium text-[var(--text-muted)]">
+                    <span className="truncate">
+                      {room.sockets} ổ · {room.temp}°C · {room.noise}
                     </span>
                     {hasIssueAlert && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">
-                        <WarningCircle size={13} weight="fill" aria-hidden="true" />
+                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 font-semibold text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">
+                        <WarningCircle size={12} weight="fill" aria-hidden="true" />
                         Lưu ý
                       </span>
                     )}

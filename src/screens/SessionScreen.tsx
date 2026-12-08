@@ -1,19 +1,13 @@
 import {
   ArrowRight,
   Clock,
-  Info,
   MagnifyingGlass,
   MapPin,
-  PlugsConnected,
   SignOut,
-  SpeakerSimpleHigh,
   Star,
-  ThermometerSimple,
   Timer,
-  Users,
 } from "@phosphor-icons/react";
 import { motion, useReducedMotion } from "motion/react";
-import { OccupancyMeter } from "@/components/OccupancyMeter";
 import type {
   ActiveSession,
   CrowdPulse,
@@ -288,51 +282,6 @@ export function SessionScreen({
             className="min-h-[42px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3.5 py-2 text-sm font-medium text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
           />
         </div>
-
-        {/* Live Occupancy */}
-        <div className="space-y-2 pt-1">
-          <div className="flex items-center justify-between text-xs font-semibold text-[var(--text-muted)]">
-            <span className="inline-flex items-center gap-1.5">
-              <Users size={14} aria-hidden="true" />
-              Mật độ hiện tại (đã tính bạn)
-            </span>
-          </div>
-          <OccupancyMeter people={room.people} capacity={room.capacity} />
-        </div>
-
-        {/* 3 Metrics */}
-        <div className="grid grid-cols-3 gap-2 pt-1">
-          <div className="rounded-xl bg-[var(--surface-subtle)] px-2.5 py-2 text-center">
-            <PlugsConnected
-              size={16}
-              className="mx-auto text-[var(--accent)] dark:text-[var(--accent-soft-text)]"
-              aria-hidden="true"
-            />
-            <div className="mt-1 font-mono text-xs font-bold text-[var(--text-primary)]">
-              {room.sockets} ổ
-            </div>
-          </div>
-          <div className="rounded-xl bg-[var(--surface-subtle)] px-2.5 py-2 text-center">
-            <ThermometerSimple
-              size={16}
-              className="mx-auto text-[var(--accent)] dark:text-[var(--accent-soft-text)]"
-              aria-hidden="true"
-            />
-            <div className="mt-1 font-mono text-xs font-bold text-[var(--text-primary)]">
-              {room.temp}°C
-            </div>
-          </div>
-          <div className="rounded-xl bg-[var(--surface-subtle)] px-2.5 py-2 text-center">
-            <SpeakerSimpleHigh
-              size={16}
-              className="mx-auto text-[var(--accent)] dark:text-[var(--accent-soft-text)]"
-              aria-hidden="true"
-            />
-            <div className="mt-1 truncate text-xs font-bold text-[var(--text-primary)]">
-              {room.noise}
-            </div>
-          </div>
-        </div>
       </section>
 
       {/* 1-Tap Crowd Pulse Update */}
@@ -387,19 +336,6 @@ export function SessionScreen({
         </div>
         <ArrowRight size={18} className="shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
       </button>
-
-      {/* Info & Checkout CTA */}
-      <div className="flex items-start gap-2.5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3.5 text-xs leading-relaxed text-[var(--text-muted)]">
-        <Info
-          size={16}
-          className="mt-0.5 shrink-0 text-[var(--accent)] dark:text-[var(--accent-soft-text)]"
-          aria-hidden="true"
-        />
-        <span>
-          Bạn vẫn có thể chuyển sang các tab khác để xem phòng hoặc sơ đồ tòa mà không mất phiên
-          đang chạy.
-        </span>
-      </div>
 
       <button
         type="button"
