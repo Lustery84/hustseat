@@ -7,7 +7,7 @@ import { chromium } from 'playwright-core';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = path.resolve(__dirname, '..');
-const CONFIG_PATH = path.join(__dirname, 'fb-config.json');
+const CONFIG_PATH = path.join(__dirname, 'hustseat-fb-config.json');
 const CAPTURES_DIR = path.join(ROOT_DIR, 'captures');
 const PROFILE_DIR = path.join(ROOT_DIR, '.fb-chrome-profile');
 
@@ -105,7 +105,6 @@ function captureWebcamPhoto(cameraName) {
   const outPath = path.join(CAPTURES_DIR, `fb-capture-${timestamp}.jpg`);
 
   console.log(`[Webcam] Đang chụp từ thiết bị: "${device}"...`);
-  // Skip first 15 frames so camera exposure/white-balance settles
   const res = spawnSync(
     'ffmpeg',
     [
@@ -184,7 +183,6 @@ async function openComposer(page) {
 }
 
 async function uploadPhotoToComposer(page, dialog, imagePath) {
-  // Check if file input is already present inside dialog
   let fileInput = dialog.locator('input[type="file"][accept*="image"]').first();
   if ((await fileInput.count()) === 0) {
     const photoBtnSelectors = [

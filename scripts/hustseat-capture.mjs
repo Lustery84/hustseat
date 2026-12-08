@@ -10,6 +10,8 @@ const CAPTURES_DIR = path.join(ROOT_DIR, 'captures');
 function parseArgs(argv) {
   const args = {
     noPush: false,
+    watch: false,
+    intervalSec: 60,
     camera: undefined,
     caption: undefined,
     help: false,
@@ -18,8 +20,15 @@ function parseArgs(argv) {
   for (let i = 0; i < argv.length; i++) {
     const token = argv[i];
     if (token === '--no-push') args.noPush = true;
+    else if (token === '--watch' || token === '-w') args.watch = true;
     else if (token === '--help' || token === '-h') args.help = true;
-    else if (token === '--camera' && argv[i + 1]) args.camera = argv[++i];
+    else if (token === '--interval' && argv[i + 1]) {
+      args.intervalSec = Math.max(5, Number(argv[++i]) || 60);
+      args.watch = true;
+    } else if (token.startsWith('--interval=')) {
+      args.intervalSec = Math.max(5, Number(token.slice('--interval='.length)) || 60);
+      args.watch = true;
+    } else if (token === '--camera' && argv[i + 1]) args.camera = argv[++i];
     else if (token.startsWith('--camera=')) args.camera = token.slice('--camera='.length);
     else if (token === '--caption' && argv[i + 1]) args.caption = argv[++i];
     else if (token.startsWith('--caption=')) args.caption = token.slice('--caption='.length);
@@ -29,16 +38,18 @@ function parseArgs(argv) {
 
 function printHelp() {
   console.log(`
-Auto Capture & Git Push (Webcam -> captures/ -> git commit & push)
+HustSeat Capture & Git Sync
 
 Usage:
-  node scripts/auto-capture-git.mjs [options]
+  node scripts/hustseat-capture.mjs [options]
 
 Options:
-  --caption "text"   Ghi chú cho commit (mặc định là thời gian chụp)
-  --camera "name"    Tên thiết bị webcam (mặc định tự dò bằng ffmpeg)
-  --no-push          Chỉ chụp và commit, không push lên remote
-  -h, --help         Hiển thị hướng dẫn
+  -w, --watch            Chụp và đẩy lên Git định kỳ (mặc định mỗi 60 giây)
+  --interval <seconds>   Chu kỳ chụp theo giây (tối thiểu 5s, mặc định 60s)
+  --caption "text"       Ghi chú thêm cho commit
+  --camera "name"        Tên thiết bị webcam
+  --no-push              Chỉ chụp và commit local, không push
+  -h, --help             Hiển thị hướng dẫn
 `);
 }
 
@@ -64,9 +75,9 @@ function captureWebcamPhoto(cameraName) {
   }
 
   const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
-  const outPath = path.join(CAPTURES_DIR, `capture-${timestamp}.jpg`);
+  const outPath = path.join(CAPTURES_DIR, `hustseat-${timestamp}.jpg`);
 
-  console.log(`[Webcam] Đang chụp từ "${device}"...`);
+  console.log(`[HustSeat Capture] Đang chụp từ "${device}"...`);
   const res = spawnSync(
     'ffmpeg',
     [
@@ -92,7 +103,7 @@ function captureWebcamPhoto(cameraName) {
     throw new Error(`Chụp ảnh thất bại:\n${res.stderr || res.stdout}`);
   }
 
-  console.log(`[Webcam] Đã lưu ảnh: ${outPath}`);
+  console.log(`[HustSeat Capture] Đã lưu ảnh: ${outPath}`);
   return outPath;
 }
 
@@ -107,13 +118,7 @@ function runGit(args) {
   return (res.stdout || '').trim();
 }
 
-function main() {
-  const args = parseArgs(process.argv.slice(2));
-  if (args.help) {
-    printHelp();
-    return;
-  }
-
+function runOnce(args) {
   const photoPath = captureWebcamPhoto(args.camera);
   const relPhotoPath = path.relative(ROOT_DIR, photoPath).replace(/\\/g, '/');
 
@@ -125,22 +130,52 @@ function main() {
     : defaultMessage;
 
   runGit(['commit', '-m', commitMsg, '--', relPhotoPath]);
-  console.log(`[Git] Đã commit: ${commitMsg}`);
+  console.log(`[HustSeat Git] Đã commit: ${commitMsg}`);
 
   if (args.noPush) {
-    console.log('[Git] Đã bỏ qua push (--no-push).');
+    console.log('[HustSeat Git] Đã bỏ qua push (--no-push).');
     return;
   }
 
   const branch = runGit(['branch', '--show-current']) || 'main';
-  console.log(`[Git] Đang push lên origin/${branch}...`);
+  console.log(`[HustSeat Git] Đang push lên origin/${branch}...`);
   runGit(['push', 'origin', branch]);
-  console.log(`[Done] Đã đẩy ảnh ${relPhotoPath} lên Git thành công!`);
+  console.log(`[HustSeat Git] Đã đẩy ${relPhotoPath} lên Git thành công!`);
+}
+
+function main() {
+  const args = parseArgs(process.argv.slice(2));
+  if (args.help) {
+    printHelp();
+    return;
+  }
+
+  if (!args.watch) {
+    runOnce(args);
+    return;
+  }
+
+  let running = false;
+  const tick = () => {
+    if (running) return;
+    running = true;
+    try {
+      runOnce(args);
+    } catch (err) {
+      console.error('[HustSeat Capture] Lỗi chu kỳ:', err.message || err);
+    } finally {
+      running = false;
+    }
+  };
+
+  console.log(`[HustSeat Capture] Bật chế độ tự động mỗi ${args.intervalSec} giây.`);
+  tick();
+  setInterval(tick, args.intervalSec * 1000);
 }
 
 try {
   main();
 } catch (err) {
-  console.error('[auto-capture-git] Lỗi:', err.message || err);
+  console.error('[HustSeat Capture] Lỗi:', err.message || err);
   process.exitCode = 1;
 }
