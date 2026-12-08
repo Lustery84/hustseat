@@ -2,10 +2,12 @@ import {
   ArrowCounterClockwise,
   CaretRight,
   Check,
+  Heart,
   MagnifyingGlass,
   PlugsConnected,
   SpeakerSimpleSlash,
   ThermometerSimple,
+  UsersThree,
   WarningCircle,
   X,
 } from "@phosphor-icons/react";
@@ -24,14 +26,16 @@ import type {
   SortOption,
   TimeSlot,
 } from "@/types/study";
-import { getSlotStatusLabel, normalizeVietnamese } from "@/utils/format";
+import { getOpenHoursStatus, getSlotStatusLabel, normalizeVietnamese } from "@/utils/format";
 
 interface RoomListScreenProps {
   rooms: Room[];
   reviewsByRoom: Record<string, ReviewItem[]>;
+  favoriteRoomIds: string[];
   filters: ListFilters;
   focusSearchTrigger: number;
   onChangeFilters: (next: ListFilters) => void;
+  onToggleFavorite: (roomId: string) => void;
   onNavigate: (to: Screen, options?: NavigateOptions) => void;
 }
 
@@ -41,9 +45,11 @@ const BUILDING_OPTIONS: ("Tất cả" | Building)[] = ["Tất cả", "TQB", "B1"
 export function RoomListScreen({
   rooms,
   reviewsByRoom,
+  favoriteRoomIds,
   filters,
   focusSearchTrigger,
   onChangeFilters,
+  onToggleFavorite,
   onNavigate,
 }: RoomListScreenProps) {
   const reduceMotion = useReducedMotion();
@@ -83,6 +89,9 @@ export function RoomListScreen({
         if (filters.quietOnly && room.noise === "Thảo luận") {
           return false;
         }
+        if (filters.groupOnly && room.noise !== "Thảo luận") {
+          return false;
+        }
         if (normalizedQuery) {
           const haystack = normalizeVietnamese(
             `${room.name} ${room.id} ${room.building} ${room.floor}`,
@@ -117,6 +126,7 @@ export function RoomListScreen({
     filters.socketOnly ||
     filters.coolOnly ||
     filters.quietOnly ||
+    filters.groupOnly ||
     filters.sortBy !== "most_free";
 
   return (
@@ -257,7 +267,13 @@ export function RoomListScreen({
               active={filters.quietOnly}
               label="Yên tĩnh"
               icon={<SpeakerSimpleSlash size={14} aria-hidden="true" />}
-              onClick={() => update({ quietOnly: !filters.quietOnly })}
+              onClick={() => update({ quietOnly: !filters.quietOnly, groupOnly: false })}
+            />
+            <FilterChip
+              active={filters.groupOnly}
+              label="Học nhóm"
+              icon={<UsersThree size={14} aria-hidden="true" />}
+              onClick={() => update({ groupOnly: !filters.groupOnly, quietOnly: false })}
             />
           </div>
         </div>
@@ -313,6 +329,8 @@ export function RoomListScreen({
           {filtered.map((room) => {
             const roomReviews = reviewsByRoom[room.id] ?? [];
             const hasIssueAlert = roomReviews.some((r) => r.isIssueAlert);
+            const isFavorite = favoriteRoomIds.includes(room.id);
+            const openStatus = getOpenHoursStatus(room.openHours);
             const selectedSlotStatus =
               filters.time === "Hiện tại" ? null : room.slots[filters.time];
 
@@ -337,20 +355,50 @@ export function RoomListScreen({
                 <div className="min-w-0 flex-1 space-y-2">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-muted)]">
+                      <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-[var(--text-muted)]">
                         <span>
                           {room.id} · {room.floor}
                         </span>
+                        {openStatus.closingSoon && (
+                          <span className="rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300">
+                            {openStatus.label}
+                          </span>
+                        )}
                       </div>
                       <h3 className="truncate text-base font-bold text-[var(--text-primary)]">
                         {room.name}
                       </h3>
                     </div>
-                    <CaretRight
-                      size={18}
-                      className="mt-0.5 shrink-0 text-[var(--text-muted)]"
-                      aria-hidden="true"
-                    />
+                    <div className="flex shrink-0 items-center gap-1">
+                      <span
+                        role="button"
+                        tabIndex={0}
+                        aria-label={isFavorite ? `Bỏ lưu ${room.id}` : `Lưu ${room.id}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onToggleFavorite(room.id);
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            onToggleFavorite(room.id);
+                          }
+                        }}
+                        className={`inline-flex h-7 w-7 items-center justify-center rounded-full ${
+                          isFavorite
+                            ? "text-[var(--accent)] dark:text-[var(--accent-soft-text)]"
+                            : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                        }`}
+                      >
+                        <Heart size={16} weight={isFavorite ? "fill" : "regular"} aria-hidden="true" />
+                      </span>
+                      <CaretRight
+                        size={18}
+                        className="text-[var(--text-muted)]"
+                        aria-hidden="true"
+                      />
+                    </div>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-1.5 text-xs font-medium">

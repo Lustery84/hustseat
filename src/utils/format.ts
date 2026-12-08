@@ -84,3 +84,29 @@ export function getSlotForecastNote(slot: string, status: SlotStatus): string {
   }
   return `Khung ${slot}: Không trống, phòng thường kín chỗ hoặc có lịch sinh hoạt tập trung.`;
 }
+
+export function getOpenHoursStatus(
+  openHours: string,
+  now = new Date(),
+): {
+  isOpen: boolean;
+  closingSoon: boolean;
+  label: string;
+} {
+  const match = openHours.match(/(\d{2}):(\d{2})\s*-\s*(\d{2}):(\d{2})/);
+  if (!match) {
+    return { isOpen: true, closingSoon: false, label: `Mở cửa ${openHours}` };
+  }
+  const openMins = Number(match[1]) * 60 + Number(match[2]);
+  const closeMins = Number(match[3]) * 60 + Number(match[4]);
+  const currentMins = now.getHours() * 60 + now.getMinutes();
+
+  if (currentMins < openMins || currentMins >= closeMins) {
+    return { isOpen: false, closingSoon: false, label: `Đã đóng · Mở ${match[1]}:${match[2]}` };
+  }
+  const remaining = closeMins - currentMins;
+  if (remaining <= 35) {
+    return { isOpen: true, closingSoon: true, label: `Sắp đóng (còn ${remaining}p)` };
+  }
+  return { isOpen: true, closingSoon: false, label: `Đang mở · đến ${match[3]}:${match[4]}` };
+}

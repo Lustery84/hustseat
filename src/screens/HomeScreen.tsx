@@ -1,6 +1,7 @@
 import {
   ArrowRight,
   Buildings,
+  Heart,
   MagnifyingGlass,
   PlugsConnected,
   SlidersHorizontal,
@@ -12,16 +13,31 @@ import { motion, useReducedMotion } from "motion/react";
 import { OccupancyMeter } from "@/components/OccupancyMeter";
 import { RoomPhoto } from "@/components/RoomPhoto";
 import { BUILDING_INFO, DEFAULT_FILTERS } from "@/data/rooms";
-import type { ActiveSession, Building, NavigateOptions, Room, Screen } from "@/types/study";
+import type {
+  ActiveSession,
+  Building,
+  NavigateOptions,
+  Room,
+  Screen,
+  StudyHistoryItem,
+} from "@/types/study";
 import { formatDuration, getOccupancyStatus, getTimeGreeting } from "@/utils/format";
 
 interface HomeScreenProps {
   rooms: Room[];
   activeSession: ActiveSession | null;
+  favoriteRoomIds: string[];
+  studyHistory: StudyHistoryItem[];
   onNavigate: (to: Screen, options?: NavigateOptions) => void;
 }
 
-export function HomeScreen({ rooms, activeSession, onNavigate }: HomeScreenProps) {
+export function HomeScreen({
+  rooms,
+  activeSession,
+  favoriteRoomIds,
+  studyHistory,
+  onNavigate,
+}: HomeScreenProps) {
   const reduceMotion = useReducedMotion();
   const greeting = getTimeGreeting();
 
@@ -50,6 +66,12 @@ export function HomeScreen({ rooms, activeSession, onNavigate }: HomeScreenProps
 
   const bestRoom = [...rooms].sort((a, b) => a.people / a.capacity - b.people / b.capacity)[0];
   const bestStats = getOccupancyStatus(bestRoom.people, bestRoom.capacity);
+  const favoriteRooms = favoriteRoomIds
+    .map((id) => rooms.find((r) => r.id === id))
+    .filter((r): r is Room => Boolean(r));
+  const totalStudiedMinutes = Math.round(
+    studyHistory.reduce((sum, item) => sum + item.durationSeconds, 0) / 60,
+  );
 
   return (
     <motion.div
@@ -122,6 +144,55 @@ export function HomeScreen({ rooms, activeSession, onNavigate }: HomeScreenProps
               Mở phiên
             </span>
           </button>
+        </section>
+      )}
+
+      {/* Pinned Favorite Rooms */}
+      {favoriteRooms.length > 0 && (
+        <section className="space-y-2.5">
+          <div className="flex items-baseline justify-between gap-2">
+            <h2 className="text-sm font-bold text-[var(--text-primary)]">Phòng quen của bạn</h2>
+            {studyHistory.length > 0 && (
+              <button
+                type="button"
+                onClick={() => onNavigate("session")}
+                className="text-xs font-semibold text-[var(--accent)] dark:text-[var(--accent-soft-text)]"
+              >
+                {studyHistory.length} buổi · {totalStudiedMinutes}p đã học
+              </button>
+            )}
+          </div>
+          <div className="no-scrollbar flex snap-x gap-2.5 overflow-x-auto pb-1">
+            {favoriteRooms.map((fav) => {
+              const stat = getOccupancyStatus(fav.people, fav.capacity);
+              return (
+                <button
+                  key={fav.id}
+                  type="button"
+                  onClick={() => onNavigate("detail", { roomId: fav.id })}
+                  className="flex min-w-[168px] shrink-0 snap-start flex-col justify-between gap-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3 text-left shadow-[0_8px_20px_rgba(15,23,42,0.04)] transition-transform hover:border-[var(--accent-border)] active:scale-[0.98]"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-xs font-bold text-[var(--text-primary)]">
+                      {fav.id}
+                    </span>
+                    <Heart
+                      size={14}
+                      weight="fill"
+                      className="text-[var(--accent)] dark:text-[var(--accent-soft-text)]"
+                      aria-hidden="true"
+                    />
+                  </div>
+                  <div className="truncate text-sm font-bold text-[var(--text-primary)]">
+                    {fav.name}
+                  </div>
+                  <div className="font-mono text-xs font-bold text-emerald-700 dark:text-emerald-300">
+                    Còn {stat.freeSeats} chỗ
+                  </div>
+                </button>
+              );
+            })}
+          </div>
         </section>
       )}
 

@@ -2,6 +2,9 @@ import {
   ArrowRight,
   CalendarBlank,
   Check,
+  Clock,
+  Compass,
+  Heart,
   MapPin,
   PlugsConnected,
   Prohibit,
@@ -29,6 +32,7 @@ import type {
 import {
   formatRelativeMinutes,
   getOccupancyStatus,
+  getOpenHoursStatus,
   getSlotForecastNote,
   getSlotStatusLabel,
 } from "@/utils/format";
@@ -38,6 +42,8 @@ interface RoomDetailScreenProps {
   reviews: ReviewItem[];
   initialSlot?: TimeSlot;
   selectedZoneId: string;
+  isFavorite: boolean;
+  onToggleFavorite: () => void;
   onSelectZone: (zoneId: string) => void;
   onNavigate: (to: Screen, options?: NavigateOptions) => void;
   onOpenReview: () => void;
@@ -48,6 +54,8 @@ export function RoomDetailScreen({
   reviews,
   initialSlot,
   selectedZoneId,
+  isFavorite,
+  onToggleFavorite,
   onSelectZone,
   onNavigate,
   onOpenReview,
@@ -69,6 +77,7 @@ export function RoomDetailScreen({
       : null;
 
   const selectedSlotStatus = room.slots[selectedSlot];
+  const openStatus = getOpenHoursStatus(room.openHours);
 
   return (
     <motion.div
@@ -91,10 +100,25 @@ export function RoomDetailScreen({
                 {room.name}
               </h1>
             </div>
-            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[var(--accent-tint)] px-2.5 py-1 text-xs font-bold text-[var(--accent)] dark:text-[var(--accent-soft-text)]">
-              <span className="h-2 w-2 rounded-full bg-[var(--accent)]" aria-hidden="true" />
-              Trực tiếp
-            </span>
+            <div className="flex shrink-0 items-center gap-2">
+              <button
+                type="button"
+                onClick={onToggleFavorite}
+                aria-label={isFavorite ? "Bỏ lưu phòng quen" : "Lưu vào phòng quen"}
+                aria-pressed={isFavorite}
+                className={`inline-flex h-9 w-9 items-center justify-center rounded-full border transition-transform active:scale-95 ${
+                  isFavorite
+                    ? "border-[var(--accent-border)] bg-[var(--accent-tint)] text-[var(--accent)] dark:text-[var(--accent-soft-text)]"
+                    : "border-[var(--border-subtle)] bg-[var(--surface-subtle)] text-[var(--text-muted)]"
+                }`}
+              >
+                <Heart size={18} weight={isFavorite ? "fill" : "regular"} aria-hidden="true" />
+              </button>
+              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[var(--accent-tint)] px-2.5 py-1 text-xs font-bold text-[var(--accent)] dark:text-[var(--accent-soft-text)]">
+                <span className="h-2 w-2 rounded-full bg-[var(--accent)]" aria-hidden="true" />
+                Trực tiếp
+              </span>
+            </div>
           </div>
 
           <OccupancyMeter people={room.people} capacity={room.capacity} />
@@ -133,6 +157,30 @@ export function RoomDetailScreen({
                 {room.noise}
               </div>
               <div className="text-xs text-[var(--text-muted)]">Không gian</div>
+            </div>
+          </div>
+          {/* Opening Hours & Wayfinding */}
+          <div className="space-y-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3 text-xs">
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--text-primary)]">
+                <Clock size={14} aria-hidden="true" />
+                Giờ mở cửa: <span className="font-mono">{room.openHours}</span>
+              </span>
+              <span
+                className={`rounded-full px-2 py-0.5 font-bold ${
+                  !openStatus.isOpen
+                    ? "bg-rose-500/15 text-rose-700 dark:text-rose-300"
+                    : openStatus.closingSoon
+                      ? "bg-amber-500/15 text-amber-700 dark:text-amber-300"
+                      : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                }`}
+              >
+                {openStatus.label}
+              </span>
+            </div>
+            <div className="flex items-start gap-1.5 text-[var(--text-muted)]">
+              <Compass size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
+              <span>{room.wayfinding}</span>
             </div>
           </div>
         </div>
@@ -228,6 +276,30 @@ export function RoomDetailScreen({
 
         <div className="rounded-xl bg-[var(--surface-subtle)] px-3.5 py-2.5 text-xs font-medium leading-relaxed text-[var(--text-primary)]">
           {getSlotForecastNote(selectedSlot, selectedSlotStatus)}
+          {/* Opening Hours & Wayfinding */}
+          <div className="space-y-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3 text-xs">
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--text-primary)]">
+                <Clock size={14} aria-hidden="true" />
+                Giờ mở cửa: <span className="font-mono">{room.openHours}</span>
+              </span>
+              <span
+                className={`rounded-full px-2 py-0.5 font-bold ${
+                  !openStatus.isOpen
+                    ? "bg-rose-500/15 text-rose-700 dark:text-rose-300"
+                    : openStatus.closingSoon
+                      ? "bg-amber-500/15 text-amber-700 dark:text-amber-300"
+                      : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                }`}
+              >
+                {openStatus.label}
+              </span>
+            </div>
+            <div className="flex items-start gap-1.5 text-[var(--text-muted)]">
+              <Compass size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
+              <span>{room.wayfinding}</span>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -238,8 +310,49 @@ export function RoomDetailScreen({
             Chọn khu vực ngồi ({room.zones.length} dãy)
           </h2>
           <p className="text-xs text-[var(--text-muted)]">
-            Chọn dãy bạn dự định ngồi trước khi điểm danh
+            Chạm trên sơ đồ hoặc danh sách bên dưới trước khi điểm danh
           </p>
+        </div>
+
+        {/* Spatial Mini-Map */}
+        <div className="rounded-xl border border-dashed border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3">
+          <div className="mb-2 flex items-center justify-between text-[11px] font-semibold text-[var(--text-muted)]">
+            <span>Cửa sổ · Ánh sáng tự nhiên</span>
+            <span>Tường nhiều ổ cắm</span>
+          </div>
+          <div className="grid grid-cols-3 gap-2">
+            {room.zones.map((zone) => {
+              const isSelected = zone.id === selectedZoneId;
+              const stat = getOccupancyStatus(zone.occupied, zone.seats);
+              const toneClass =
+                stat.status === "free"
+                  ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-800 dark:text-emerald-200"
+                  : stat.status === "limited"
+                    ? "border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-200"
+                    : "border-rose-500/40 bg-rose-500/10 text-rose-800 dark:text-rose-200";
+              return (
+                <button
+                  key={`map-${zone.id}`}
+                  type="button"
+                  onClick={() => onSelectZone(zone.id)}
+                  className={`flex flex-col items-center justify-center gap-0.5 rounded-lg border px-2 py-2.5 text-center transition-transform active:scale-[0.97] ${
+                    isSelected
+                      ? "border-[var(--accent)] bg-[var(--accent)] text-white shadow-sm"
+                      : toneClass
+                  }`}
+                >
+                  <span className="font-mono text-xs font-extrabold">Dãy {zone.code}</span>
+                  <span className="font-mono text-[11px] font-semibold">
+                    {stat.freeSeats}/{zone.seats}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <div className="mt-2 flex items-center justify-between text-[11px] font-medium text-[var(--text-muted)]">
+            <span>Cửa ra vào</span>
+            <span>Xanh: Thoáng · Vàng: Sắp đầy</span>
+          </div>
         </div>
 
         <div className="space-y-2">
@@ -293,6 +406,30 @@ export function RoomDetailScreen({
               </button>
             );
           })}
+          {/* Opening Hours & Wayfinding */}
+          <div className="space-y-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3 text-xs">
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--text-primary)]">
+                <Clock size={14} aria-hidden="true" />
+                Giờ mở cửa: <span className="font-mono">{room.openHours}</span>
+              </span>
+              <span
+                className={`rounded-full px-2 py-0.5 font-bold ${
+                  !openStatus.isOpen
+                    ? "bg-rose-500/15 text-rose-700 dark:text-rose-300"
+                    : openStatus.closingSoon
+                      ? "bg-amber-500/15 text-amber-700 dark:text-amber-300"
+                      : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                }`}
+              >
+                {openStatus.label}
+              </span>
+            </div>
+            <div className="flex items-start gap-1.5 text-[var(--text-muted)]">
+              <Compass size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
+              <span>{room.wayfinding}</span>
+            </div>
+          </div>
         </div>
       </section>
 

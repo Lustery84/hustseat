@@ -14,6 +14,8 @@ export type SortOption = "most_free" | "least_crowded" | "most_sockets";
 
 export type CrowdPulse = "thoang" | "dong" | "het";
 
+export type PomodoroMode = "stopwatch" | "pomo25" | "pomo50";
+
 export type ThemeMode = "light" | "dark";
 
 export interface Zone {
@@ -32,6 +34,8 @@ export interface Room {
   name: string;
   building: Building;
   floor: string;
+  openHours: string;
+  wayfinding: string;
   capacity: number;
   people: number;
   temp: number;
@@ -65,6 +69,7 @@ export interface ListFilters {
   socketOnly: boolean;
   coolOnly: boolean;
   quietOnly: boolean;
+  groupOnly: boolean;
   sortBy: SortOption;
 }
 
@@ -74,6 +79,19 @@ export interface ActiveSession {
   startedAt: number;
   seconds: number;
   crowdPulse?: CrowdPulse;
+  goal?: string;
+  pomodoroMode?: PomodoroMode;
+}
+
+export interface StudyHistoryItem {
+  id: string;
+  roomId: string;
+  roomName: string;
+  zoneLabel: string;
+  startedAt: number;
+  endedAt: number;
+  durationSeconds: number;
+  goal?: string;
 }
 
 export interface NotificationItem {

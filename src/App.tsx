@@ -23,12 +23,57 @@ import type {
   ReviewOrigin,
   Room,
   Screen,
+  StudyHistoryItem,
   ThemeMode,
   TimeSlot,
 } from "@/types/study";
 
 const THEME_STORAGE_KEY = "hust-seatfinder-theme";
+const FAVORITES_STORAGE_KEY = "hust-seatfinder-favorites";
+const SESSION_STORAGE_KEY = "hust-seatfinder-session";
+const HISTORY_STORAGE_KEY = "hust-seatfinder-history";
+const REVIEWS_STORAGE_KEY = "hust-seatfinder-reviews";
+const NOTIFICATIONS_STORAGE_KEY = "hust-seatfinder-notifications";
 const REVIEW_FORM_ID = "hust-review-form";
+
+function loadStoredJson<T>(key: string, fallback: T): T {
+  if (typeof window === "undefined") return fallback;
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return fallback;
+    return JSON.parse(raw) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+function getInitialSession(): ActiveSession | null {
+  const saved = loadStoredJson<ActiveSession | null>(SESSION_STORAGE_KEY, null);
+  if (!saved || !saved.roomId || !saved.startedAt) return null;
+  return {
+    ...saved,
+    seconds: Math.max(0, Math.floor((Date.now() - saved.startedAt) / 1000)),
+  };
+}
+
+function parseHashRoute(): { screen: Screen; roomId?: string } {
+  if (typeof window === "undefined") return { screen: "home" };
+  const raw = window.location.hash.replace(/^#\/?/, "");
+  if (!raw) return { screen: "home" };
+  const [segment, param] = raw.split("/");
+  const validScreens: Screen[] = ["home", "list", "schedule", "detail", "session", "review"];
+  if (validScreens.includes(segment as Screen)) {
+    return { screen: segment as Screen, roomId: param ? decodeURIComponent(param) : undefined };
+  }
+  return { screen: "home" };
+}
+
+function buildHashRoute(screen: Screen, roomId?: string): string {
+  if ((screen === "detail" || screen === "review") && roomId) {
+    return `#/${screen}/${encodeURIComponent(roomId)}`;
+  }
+  return `#/${screen}`;
+}
 
 function getInitialTheme(): ThemeMode {
   if (typeof window === "undefined") return "light";
@@ -38,16 +83,24 @@ function getInitialTheme(): ThemeMode {
 }
 
 export default function App() {
+  const initialRoute = parseHashRoute();
   const [theme, setTheme] = useState<ThemeMode>(getInitialTheme);
-  const [screen, setScreen] = useState<Screen>("home");
-  const [history, setHistory] = useState<Screen[]>(["home"]);
+  const [screen, setScreen] = useState<Screen>(initialRoute.screen);
+  const [history, setHistory] = useState<Screen[]>([initialRoute.screen]);
 
   const [rooms, setRooms] = useState<Room[]>(INITIAL_ROOMS);
-  const [reviewsByRoom, setReviewsByRoom] = useState<Record<string, ReviewItem[]>>(INITIAL_REVIEWS);
-  const [notifications, setNotifications] = useState<NotificationItem[]>(INITIAL_NOTIFICATIONS);
+  const [favoriteRoomIds, setFavoriteRoomIds] = useState<string[]>(() =>
+    loadStoredJson<string[]>(FAVORITES_STORAGE_KEY, []),
+  );
+  const [reviewsByRoom, setReviewsByRoom] = useState<Record<string, ReviewItem[]>>(() =>
+    loadStoredJson<Record<string, ReviewItem[]>>(REVIEWS_STORAGE_KEY, INITIAL_REVIEWS),
+  );
+  const [notifications, setNotifications] = useState<NotificationItem[]>(() =>
+    loadStoredJson<NotificationItem[]>(NOTIFICATIONS_STORAGE_KEY, INITIAL_NOTIFICATIONS),
+  );
   const [notificationOpen, setNotificationOpen] = useState(false);
 
-  const [selectedRoomId, setSelectedRoomId] = useState<string>("TQB-301");
+  const [selectedRoomId, setSelectedRoomId] = useState<string>(initialRoute.roomId ?? "TQB-301");
   const [selectedSlot, setSelectedSlot] = useState<TimeSlot | undefined>(undefined);
   const [selectedZoneByRoom, setSelectedZoneByRoom] = useState<Record<string, string>>({});
 
@@ -55,7 +108,10 @@ export default function App() {
   const [listFilters, setListFilters] = useState<ListFilters>(DEFAULT_FILTERS);
   const [focusSearchTrigger, setFocusSearchTrigger] = useState(0);
 
-  const [activeSession, setActiveSession] = useState<ActiveSession | null>(null);
+  const [activeSession, setActiveSession] = useState<ActiveSession | null>(getInitialSession);
+  const [studyHistory, setStudyHistory] = useState<StudyHistoryItem[]>(() =>
+    loadStoredJson<StudyHistoryItem[]>(HISTORY_STORAGE_KEY, []),
+  );
   const [reviewOrigin, setReviewOrigin] = useState<ReviewOrigin>("detail");
   const [reviewCanSubmit, setReviewCanSubmit] = useState(false);
 
@@ -86,6 +142,49 @@ export default function App() {
     }, 1000);
     return () => window.clearInterval(interval);
   }, [activeSession?.roomId, activeSession?.startedAt]);
+
+  useEffect(() => {
+    window.localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(favoriteRoomIds));
+  }, [favoriteRoomIds]);
+
+  useEffect(() => {
+    if (activeSession) {
+      window.localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(activeSession));
+    } else {
+      window.localStorage.removeItem(SESSION_STORAGE_KEY);
+    }
+  }, [activeSession]);
+
+  useEffect(() => {
+    window.localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(studyHistory));
+  }, [studyHistory]);
+
+  useEffect(() => {
+    window.localStorage.setItem(REVIEWS_STORAGE_KEY, JSON.stringify(reviewsByRoom));
+  }, [reviewsByRoom]);
+
+  useEffect(() => {
+    window.localStorage.setItem(NOTIFICATIONS_STORAGE_KEY, JSON.stringify(notifications));
+  }, [notifications]);
+
+  useEffect(() => {
+    const nextHash = buildHashRoute(screen, selectedRoomId);
+    if (window.location.hash !== nextHash) {
+      window.location.hash = nextHash;
+    }
+  }, [screen, selectedRoomId]);
+
+  useEffect(() => {
+    const onHashChange = () => {
+      const parsed = parseHashRoute();
+      if (parsed.roomId) {
+        setSelectedRoomId(parsed.roomId);
+      }
+      setScreen(parsed.screen);
+    };
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -214,6 +313,22 @@ export default function App() {
     if (!activeSession) return;
     const endedRoomId = activeSession.roomId;
     const endedZoneId = activeSession.zoneId;
+    const endedRoom = rooms.find((r) => r.id === endedRoomId);
+    const endedZone = endedRoom?.zones.find((z) => z.id === endedZoneId);
+    const durationSeconds = Math.max(1, Math.floor((Date.now() - activeSession.startedAt) / 1000));
+
+    const historyEntry: StudyHistoryItem = {
+      id: `hist-${Date.now()}`,
+      roomId: endedRoomId,
+      roomName: endedRoom?.name ?? endedRoomId,
+      zoneLabel: endedZone?.label ?? "Khu vực chung",
+      startedAt: activeSession.startedAt,
+      endedAt: Date.now(),
+      durationSeconds,
+      goal: activeSession.goal,
+    };
+
+    setStudyHistory((prev) => [historyEntry, ...prev].slice(0, 20));
 
     setRooms((current) =>
       current.map((room) =>
@@ -242,7 +357,20 @@ export default function App() {
     });
     setScreen("detail");
     window.scrollTo({ top: 0, behavior: "auto" });
-    notify("Đã kết thúc phiên và cập nhật số chỗ trống");
+    notify("Đã lưu phiên học & cập nhật số chỗ trống");
+  };
+
+  const handleToggleFavorite = (roomId: string) => {
+    setFavoriteRoomIds((prev) => {
+      const exists = prev.includes(roomId);
+      const next = exists ? prev.filter((id) => id !== roomId) : [roomId, ...prev];
+      notify(exists ? `Đã bỏ lưu ${roomId}` : `Đã lưu ${roomId} vào phòng quen`);
+      return next;
+    });
+  };
+
+  const handleUpdateSession = (patch: Partial<Pick<ActiveSession, "goal" | "pomodoroMode">>) => {
+    setActiveSession((current) => (current ? { ...current, ...patch } : null));
   };
 
   const handleCrowdPulse = (roomId: string, pulse: CrowdPulse) => {
@@ -404,16 +532,24 @@ export default function App() {
       stickyFooter={stickyFooter}
     >
       {screen === "home" && (
-        <HomeScreen rooms={rooms} activeSession={activeSession} onNavigate={navigate} />
+        <HomeScreen
+          rooms={rooms}
+          activeSession={activeSession}
+          favoriteRoomIds={favoriteRoomIds}
+          studyHistory={studyHistory}
+          onNavigate={navigate}
+        />
       )}
 
       {screen === "list" && (
         <RoomListScreen
           rooms={rooms}
           reviewsByRoom={reviewsByRoom}
+          favoriteRoomIds={favoriteRoomIds}
           filters={listFilters}
           focusSearchTrigger={focusSearchTrigger}
           onChangeFilters={setListFilters}
+          onToggleFavorite={handleToggleFavorite}
           onNavigate={navigate}
         />
       )}
@@ -433,6 +569,8 @@ export default function App() {
           reviews={reviewsByRoom[selectedRoom.id] ?? []}
           initialSlot={selectedSlot}
           selectedZoneId={selectedZoneId}
+          isFavorite={favoriteRoomIds.includes(selectedRoom.id)}
+          onToggleFavorite={() => handleToggleFavorite(selectedRoom.id)}
           onSelectZone={(zoneId) =>
             setSelectedZoneByRoom((prev) => ({ ...prev, [selectedRoom.id]: zoneId }))
           }
@@ -444,9 +582,11 @@ export default function App() {
       {screen === "session" && (
         <SessionScreen
           activeSession={activeSession}
+          studyHistory={studyHistory}
           rooms={rooms}
           onNavigate={navigate}
           onCrowdPulse={handleCrowdPulse}
+          onUpdateSession={handleUpdateSession}
           onOpenReview={() => handleOpenReview("session", activeSession?.roomId ?? selectedRoom.id)}
           onEndSession={handleEndSession}
         />
