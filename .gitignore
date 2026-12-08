@@ -19,5 +19,8 @@ logs/
 # beside it.
 /.plugins/
 /.opencode-skills/
+/.vercel/
 *.zip
 *.pdf
+
+.vercel
