@@ -1,0 +1,6 @@
+{
+  "defaultCaption": "Check-in tự động từ HustSeat 📸",
+  "cameraName": "",
+  "autoSubmit": true,
+  "waitAfterPostMs": 6000
+}

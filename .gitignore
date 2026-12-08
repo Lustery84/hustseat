@@ -19,8 +19,10 @@ logs/
 # beside it.
 /.plugins/
 /.opencode-skills/
-/.vercel/
+/.vercel
+.fb-chrome-profile//
 *.zip
 *.pdf
 
 .vercel
+.fb-chrome-profile/
