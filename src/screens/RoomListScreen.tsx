@@ -24,7 +24,6 @@ import type {
   ReviewItem,
   Room,
   Screen,
-  SortOption,
   TimeSlot,
 } from "@/types/study";
 import { getOpenHoursStatus, getSlotStatusLabel, normalizeVietnamese } from "@/utils/format";
@@ -302,26 +301,20 @@ export function RoomListScreen({
         )}
       </section>
 
-      {/* Result Count & Sort Control */}
+      {/* Result Count */}
       <div className="flex items-center justify-between gap-3 px-1">
-        <div className="text-sm font-bold text-[var(--text-primary)]">
+        <div className="text-xs font-bold text-[var(--text-muted)]">
           {filtered.length} phòng phù hợp
         </div>
-        <div className="flex items-center gap-2">
-          <label htmlFor="room-sort" className="text-xs font-semibold text-[var(--text-muted)]">
-            Sắp xếp
-          </label>
-          <select
-            id="room-sort"
-            value={filters.sortBy}
-            onChange={(event) => update({ sortBy: event.target.value as SortOption })}
-            className="min-h-[38px] rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] px-2.5 py-1.5 text-sm font-semibold text-[var(--text-primary)]"
+        {hasCustomFilter && (
+          <button
+            type="button"
+            onClick={() => onChangeFilters(DEFAULT_FILTERS)}
+            className="text-xs font-semibold text-[var(--accent)] dark:text-[var(--accent-soft-text)]"
           >
-            <option value="most_free">Nhiều chỗ trống</option>
-            <option value="least_crowded">Ít đông nhất</option>
-            <option value="most_sockets">Nhiều ổ cắm</option>
-          </select>
-        </div>
+            Đặt lại
+          </button>
+        )}
       </div>
 
       {/* Room Cards or Empty State */}
@@ -372,7 +365,7 @@ export function RoomListScreen({
                 <RoomPhoto
                   src={room.image}
                   alt={room.name}
-                  className="h-[88px] w-[88px] shrink-0 rounded-xl"
+                  className="h-[76px] w-[76px] shrink-0 rounded-xl"
                 />
 
                 <div className="min-w-0 flex-1 space-y-2">
@@ -385,6 +378,12 @@ export function RoomListScreen({
                         {openStatus.closingSoon && (
                           <span className="rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300">
                             {openStatus.label}
+                          </span>
+                        )}
+                        {hasIssueAlert && (
+                          <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300">
+                            <WarningCircle size={11} weight="fill" aria-hidden="true" />
+                            Lưu ý
                           </span>
                         )}
                       </div>
@@ -422,18 +421,6 @@ export function RoomListScreen({
                         aria-hidden="true"
                       />
                     </div>
-                  </div>
-
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-medium text-[var(--text-muted)]">
-                    <span className="truncate">
-                      {room.sockets} ổ · {room.temp}°C · {room.noise}
-                    </span>
-                    {hasIssueAlert && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 font-semibold text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">
-                        <WarningCircle size={12} weight="fill" aria-hidden="true" />
-                        Lưu ý
-                      </span>
-                    )}
                   </div>
 
                   {selectedSlotStatus ? (

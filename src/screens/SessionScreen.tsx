@@ -266,22 +266,15 @@ export function SessionScreen({
         </div>
 
         {/* Quick Study Goal */}
-        <div className="space-y-1.5">
-          <label
-            htmlFor="session-goal"
-            className="block text-xs font-semibold text-[var(--text-muted)]"
-          >
-            Mục tiêu buổi học
-          </label>
-          <input
-            id="session-goal"
-            type="text"
-            value={activeSession.goal ?? ""}
-            onChange={(event) => onUpdateSession({ goal: event.target.value })}
-            placeholder="Ví dụ: Ôn Giải tích 2, làm Lab IT2140..."
-            className="min-h-[42px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3.5 py-2 text-sm font-medium text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
-          />
-        </div>
+        <input
+          id="session-goal"
+          type="text"
+          aria-label="Mục tiêu buổi học"
+          value={activeSession.goal ?? ""}
+          onChange={(event) => onUpdateSession({ goal: event.target.value })}
+          placeholder="Mục tiêu buổi học (vd: Ôn Giải tích 2...)"
+          className="min-h-[42px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3.5 py-2 text-sm font-medium text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
+        />
       </section>
 
       {/* 1-Tap Crowd Pulse Update */}
@@ -315,36 +308,27 @@ export function SessionScreen({
         </div>
       </section>
 
-      {/* Review / Report Link */}
-      <button
-        type="button"
-        onClick={onOpenReview}
-        className="flex w-full items-center justify-between gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-4 text-left shadow-[0_12px_30px_rgba(15,23,42,0.04)] transition-transform active:scale-[0.98]"
-      >
-        <div className="flex min-w-0 items-center gap-3">
-          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-tint)] text-[var(--accent)] dark:text-[var(--accent-soft-text)]">
-            <Star size={20} weight="fill" aria-hidden="true" />
-          </span>
-          <div className="min-w-0">
-            <div className="text-sm font-bold text-[var(--text-primary)]">
-              Đánh giá / Báo cáo phòng
-            </div>
-            <div className="truncate text-xs text-[var(--text-muted)]">
-              Chia sẻ tình trạng ổ điện, điều hòa và độ ồn
-            </div>
-          </div>
-        </div>
-        <ArrowRight size={18} className="shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
-      </button>
+      {/* Compact Actions: End Session + Review */}
+      <div className="space-y-2.5">
+        <button
+          type="button"
+          onClick={onEndSession}
+          className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-[var(--accent-border)] bg-[var(--accent)] px-4 py-3 text-sm font-bold text-white shadow-[0_12px_24px_rgba(185,28,28,0.22)] transition-transform hover:bg-[var(--accent-hover)] active:scale-[0.98]"
+        >
+          <SignOut size={18} aria-hidden="true" />
+          Rời phòng / Kết thúc phiên
+        </button>
 
-      <button
-        type="button"
-        onClick={onEndSession}
-        className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-[var(--accent-border)] bg-[var(--accent)] px-4 py-3 text-sm font-bold text-white shadow-[0_12px_24px_rgba(185,28,28,0.22)] transition-transform hover:bg-[var(--accent-hover)] active:scale-[0.98]"
-      >
-        <SignOut size={18} aria-hidden="true" />
-        Rời phòng / Kết thúc phiên
-      </button>
+        <button
+          type="button"
+          onClick={onOpenReview}
+          className="flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] px-4 py-2 text-xs font-bold text-[var(--text-primary)] transition-transform active:scale-[0.98]"
+        >
+          <Star size={15} weight="fill" className="text-[var(--accent)]" aria-hidden="true" />
+          Đánh giá hoặc báo cáo sự cố phòng
+          <ArrowRight size={14} className="text-[var(--text-muted)]" aria-hidden="true" />
+        </button>
+      </div>
 
       <StudyHistoryCard studyHistory={studyHistory} onNavigate={onNavigate} />
     </motion.div>

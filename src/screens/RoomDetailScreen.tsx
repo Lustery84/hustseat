@@ -6,11 +6,8 @@ import {
   Compass,
   Heart,
   MapPin,
-  PlugsConnected,
   Prohibit,
-  SpeakerSimpleHigh,
   Star,
-  ThermometerSimple,
   Timer,
   Users,
   Warning,
@@ -33,7 +30,6 @@ import {
   formatRelativeMinutes,
   getOccupancyStatus,
   getOpenHoursStatus,
-  getSlotForecastNote,
   getSlotStatusLabel,
 } from "@/utils/format";
 
@@ -76,7 +72,6 @@ export function RoomDetailScreen({
       ? (ratedReviews.reduce((sum, r) => sum + r.rating, 0) / ratedReviews.length).toFixed(1)
       : null;
 
-  const selectedSlotStatus = room.slots[selectedSlot];
   const openStatus = getOpenHoursStatus(room.openHours);
 
   return (
@@ -100,74 +95,31 @@ export function RoomDetailScreen({
                 {room.name}
               </h1>
             </div>
-            <div className="flex shrink-0 items-center gap-2">
-              <button
-                type="button"
-                onClick={onToggleFavorite}
-                aria-label={isFavorite ? "Bỏ lưu phòng quen" : "Lưu vào phòng quen"}
-                aria-pressed={isFavorite}
-                className={`inline-flex h-9 w-9 items-center justify-center rounded-full border transition-transform active:scale-95 ${
-                  isFavorite
-                    ? "border-[var(--accent-border)] bg-[var(--accent-tint)] text-[var(--accent)] dark:text-[var(--accent-soft-text)]"
-                    : "border-[var(--border-subtle)] bg-[var(--surface-subtle)] text-[var(--text-muted)]"
-                }`}
-              >
-                <Heart size={18} weight={isFavorite ? "fill" : "regular"} aria-hidden="true" />
-              </button>
-              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[var(--accent-tint)] px-2.5 py-1 text-xs font-bold text-[var(--accent)] dark:text-[var(--accent-soft-text)]">
-                <span className="h-2 w-2 rounded-full bg-[var(--accent)]" aria-hidden="true" />
-                Trực tiếp
-              </span>
-            </div>
+            <button
+              type="button"
+              onClick={onToggleFavorite}
+              aria-label={isFavorite ? "Bỏ lưu phòng quen" : "Lưu vào phòng quen"}
+              aria-pressed={isFavorite}
+              className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition-transform active:scale-95 ${
+                isFavorite
+                  ? "border-[var(--accent-border)] bg-[var(--accent-tint)] text-[var(--accent)] dark:text-[var(--accent-soft-text)]"
+                  : "border-[var(--border-subtle)] bg-[var(--surface-subtle)] text-[var(--text-muted)]"
+              }`}
+            >
+              <Heart size={18} weight={isFavorite ? "fill" : "regular"} aria-hidden="true" />
+            </button>
           </div>
 
           <OccupancyMeter people={room.people} capacity={room.capacity} />
 
-          {/* 3-Metric Telemetry Grid */}
-          <div className="grid grid-cols-3 gap-2">
-            <div className="rounded-xl bg-[var(--surface-subtle)] p-3 text-center">
-              <PlugsConnected
-                size={18}
-                className="mx-auto text-[var(--accent)] dark:text-[var(--accent-soft-text)]"
-                aria-hidden="true"
-              />
-              <div className="mt-1 font-mono text-sm font-bold text-[var(--text-primary)]">
-                {room.sockets} ổ
-              </div>
-              <div className="text-xs text-[var(--text-muted)]">Ổ điện tốt</div>
-            </div>
-            <div className="rounded-xl bg-[var(--surface-subtle)] p-3 text-center">
-              <ThermometerSimple
-                size={18}
-                className="mx-auto text-[var(--accent)] dark:text-[var(--accent-soft-text)]"
-                aria-hidden="true"
-              />
-              <div className="mt-1 font-mono text-sm font-bold text-[var(--text-primary)]">
-                {room.temp}°C
-              </div>
-              <div className="text-xs text-[var(--text-muted)]">Điều hòa</div>
-            </div>
-            <div className="rounded-xl bg-[var(--surface-subtle)] p-3 text-center">
-              <SpeakerSimpleHigh
-                size={18}
-                className="mx-auto text-[var(--accent)] dark:text-[var(--accent-soft-text)]"
-                aria-hidden="true"
-              />
-              <div className="mt-1 truncate text-sm font-bold text-[var(--text-primary)]">
-                {room.noise}
-              </div>
-              <div className="text-xs text-[var(--text-muted)]">Không gian</div>
-            </div>
-          </div>
-          {/* Opening Hours & Wayfinding */}
+          {/* Concise Amenities + Open Hours & Wayfinding */}
           <div className="space-y-1.5 border-t border-[var(--border-subtle)] pt-3 text-xs">
             <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--text-primary)]">
-                <Clock size={14} className="text-[var(--text-muted)]" aria-hidden="true" />
-                <span className="font-mono">{room.openHours}</span>
+              <span className="font-semibold text-[var(--text-primary)]">
+                {room.sockets} ổ cắm · {room.temp}°C · {room.noise}
               </span>
               <span
-                className={`font-bold ${
+                className={`shrink-0 font-bold ${
                   !openStatus.isOpen
                     ? "text-rose-700 dark:text-rose-300"
                     : openStatus.closingSoon
@@ -248,7 +200,7 @@ export function RoomDetailScreen({
                 type="button"
                 onClick={() => setSelectedSlot(slot)}
                 aria-pressed={isSelected}
-                className={`flex min-h-[54px] flex-col items-center justify-center gap-0.5 rounded-xl border px-2 py-2 transition-transform active:scale-[0.98] ${
+                className={`flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-xl border px-2 py-1.5 transition-transform active:scale-[0.98] ${
                   isSelected
                     ? "border-[var(--accent)] bg-[var(--accent-tint)] ring-1 ring-[var(--accent)]"
                     : "border-[var(--border-subtle)] bg-[var(--surface-subtle)]"
@@ -272,10 +224,6 @@ export function RoomDetailScreen({
               </button>
             );
           })}
-        </div>
-
-        <div className="rounded-xl bg-[var(--surface-subtle)] px-3.5 py-2.5 text-xs font-medium leading-relaxed text-[var(--text-primary)]">
-          {getSlotForecastNote(selectedSlot, selectedSlotStatus)}
         </div>
       </section>
 
@@ -334,23 +282,14 @@ export function RoomDetailScreen({
           if (!activeZone) return null;
           const zoneStat = getOccupancyStatus(activeZone.occupied, activeZone.seats);
           return (
-            <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--accent-border)] bg-[var(--accent-tint)] px-3.5 py-2.5">
-              <div className="min-w-0">
-                <div className="text-sm font-bold text-[var(--text-primary)]">
-                  {activeZone.label} · {activeZone.quietLevel}
-                </div>
-                <div className="truncate text-xs text-[var(--text-muted)]">
-                  {activeZone.location}
-                </div>
-              </div>
-              <div className="shrink-0 text-right">
-                <div className="font-mono text-xs font-bold text-emerald-700 dark:text-emerald-300">
-                  {zoneStat.freeSeats} chỗ trống
-                </div>
-                <div className="font-mono text-xs text-[var(--text-muted)]">
-                  {activeZone.sockets} ổ cắm
-                </div>
-              </div>
+            <div className="flex items-center justify-between gap-3 px-1 text-xs">
+              <span className="truncate font-medium text-[var(--text-muted)]">
+                <strong className="text-[var(--text-primary)]">{activeZone.label}</strong> ·{" "}
+                {activeZone.location}
+              </span>
+              <span className="shrink-0 font-mono font-bold text-emerald-700 dark:text-emerald-300">
+                {zoneStat.freeSeats} trống · {activeZone.sockets} ổ
+              </span>
             </div>
           );
         })()}
