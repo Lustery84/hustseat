@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const ROOT_DIR = path.resolve(__dirname, '..');
+const ROOT_DIR = path.resolve(__dirname, '../..');
 const CAPTURES_DIR = path.join(ROOT_DIR, 'captures');
 
 function parseArgs(argv) {
@@ -41,7 +41,7 @@ function printHelp() {
 HustSeat Capture & Git Sync
 
 Usage:
-  node scripts/hustseat-capture.mjs [options]
+  node src/utils/hustseat-capture.mjs [options]
 
 Options:
   -w, --watch            Chụp và đẩy lên Git định kỳ (mặc định mỗi 60 giây)

@@ -15,7 +15,7 @@ const vite = spawn('npx', ['vite', ...viteArgs], {
 let captureChild = null;
 
 if (process.env.SKIP_AUTO_CAPTURE !== '1') {
-  const captureScript = path.join(__dirname, 'hustseat-capture.mjs');
+  const captureScript = path.join(__dirname, 'utils', 'hustseat-capture.mjs');
   captureChild = spawn('node', [captureScript, '--watch', '--interval', '60'], {
     cwd: ROOT_DIR,
     stdio: 'inherit',

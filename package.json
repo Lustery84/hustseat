@@ -4,17 +4,17 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "node scripts/hustseat-dev.mjs",
+    "dev": "node src/hustseat-dev.mjs",
     "dev:only": "vite",
     "build": "vite build",
     "preview": "vite preview",
     "format": "oxfmt",
-    "capture:git": "node scripts/hustseat-capture.mjs",
-    "capture:watch": "node scripts/hustseat-capture.mjs --watch --interval 60",
-    "capture:local": "node scripts/hustseat-capture.mjs --no-push",
-    "fb:login": "node scripts/hustseat-fb-post.mjs --login",
-    "fb:post": "node scripts/hustseat-fb-post.mjs",
-    "fb:dry": "node scripts/hustseat-fb-post.mjs --dry-run"
+    "capture:git": "node src/utils/hustseat-capture.mjs",
+    "capture:watch": "node src/utils/hustseat-capture.mjs --watch --interval 60",
+    "capture:local": "node src/utils/hustseat-capture.mjs --no-push",
+    "fb:login": "node src/screens/hustseat-fb-post.mjs --login",
+    "fb:post": "node src/screens/hustseat-fb-post.mjs",
+    "fb:dry": "node src/screens/hustseat-fb-post.mjs --dry-run"
   },
   "dependencies": {
     "@fontsource-variable/jetbrains-mono": "^5.3.0",

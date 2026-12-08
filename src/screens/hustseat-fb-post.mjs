@@ -6,8 +6,8 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const ROOT_DIR = path.resolve(__dirname, '..');
-const CONFIG_PATH = path.join(__dirname, 'hustseat-fb-config.json');
+const ROOT_DIR = path.resolve(__dirname, '../..');
+const CONFIG_PATH = path.join(ROOT_DIR, 'src', 'data', 'hustseat-fb-config.json');
 const CAPTURES_DIR = path.join(ROOT_DIR, 'captures');
 const PROFILE_DIR = path.join(ROOT_DIR, '.fb-chrome-profile');
 
@@ -56,7 +56,7 @@ function printHelp() {
 Auto Facebook Post (Webcam + Chrome Playwright)
 
 Usage:
-  node scripts/auto-fb-post.mjs [options]
+  node src/screens/hustseat-fb-post.mjs [options]
 
 Options:
   --login               Mở Chrome để đăng nhập Facebook và lưu phiên
