@@ -1,6 +1,6 @@
 export type Screen = "home" | "list" | "schedule" | "detail" | "session" | "review";
 
-export type Building = "TQB" | "B1" | "C7";
+export type Building = "TQB" | "B1" | "C7" | "D9";
 
 export type TimeSlot = "07:00" | "09:00" | "11:00" | "13:00" | "15:00" | "17:00";
 
@@ -37,13 +37,14 @@ export interface Room {
   openHours: string;
   wayfinding: string;
   capacity: number;
-  people: number;
-  temp: number;
-  noise: "Yên tĩnh" | "Rất yên tĩnh" | "Thảo luận";
-  sockets: number;
-  image: string;
   slots: Record<TimeSlot, SlotStatus>;
-  zones: Zone[];
+  // Các trường dưới đây chỉ có ở phòng có dữ liệu điểm danh thực tế.
+  people?: number;
+  temp?: number;
+  noise?: "Yên tĩnh" | "Rất yên tĩnh" | "Thảo luận";
+  sockets?: number;
+  image?: string;
+  zones?: Zone[];
   crowdPulse?: CrowdPulse;
 }
 
