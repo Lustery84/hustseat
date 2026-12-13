@@ -1,4 +1,4 @@
-import type { SlotStatus } from "@/types/study";
+import type { SlotStatus, TimeSlot } from "@/types/study";
 
 export function normalizeVietnamese(value: string): string {
   return value
@@ -73,6 +73,15 @@ export function getSlotStatusLabel(status: SlotStatus): string {
   if (status === "free") return "Trống";
   if (status === "limited") return "Sắp đầy";
   return "Không trống";
+}
+
+// Khung giờ 2 tiếng gần nhất với thời điểm hiện tại (07, 09, 11, 13, 15, 17).
+export function getCurrentTimeSlot(now = new Date()): TimeSlot | null {
+  const hour = now.getHours();
+  if (hour < 7 || hour >= 19) return null;
+  const slotHour = hour % 2 === 0 ? hour - 1 : hour;
+  const clamped = Math.min(17, Math.max(7, slotHour));
+  return `${String(clamped).padStart(2, "0")}:00` as TimeSlot;
 }
 
 export function getSlotForecastNote(slot: string, status: SlotStatus): string {

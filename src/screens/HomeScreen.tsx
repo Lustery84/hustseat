@@ -41,12 +41,12 @@ export function HomeScreen({
     : null;
   const activeZone =
     activeRoom && activeSession
-      ? (activeRoom.zones.find((z) => z.id === activeSession.zoneId) ?? null)
+      ? (activeRoom.zones?.find((z) => z.id === activeSession.zoneId) ?? null)
       : null;
 
-  const buildingStats = (["TQB", "B1", "C7"] as Building[]).map((code) => {
+  const buildingStats = (["TQB", "B1", "C7", "D9"] as Building[]).map((code) => {
     const group = rooms.filter((r) => r.building === code);
-    const people = group.reduce((sum, r) => sum + r.people, 0);
+    const people = group.reduce((sum, r) => sum + (r.people ?? r.capacity), 0);
     const capacity = group.reduce((sum, r) => sum + r.capacity, 0);
     const status = getOccupancyStatus(people, capacity);
     return {
@@ -59,8 +59,10 @@ export function HomeScreen({
     };
   });
 
-  const bestRoom = [...rooms].sort((a, b) => a.people / a.capacity - b.people / b.capacity)[0];
-  const bestStats = getOccupancyStatus(bestRoom.people, bestRoom.capacity);
+  const bestRoom = [...rooms].sort(
+    (a, b) => (a.people ?? a.capacity) / a.capacity - (b.people ?? b.capacity) / b.capacity,
+  )[0];
+  const bestStats = getOccupancyStatus(bestRoom.people ?? bestRoom.capacity, bestRoom.capacity);
   const favoriteRooms = favoriteRoomIds
     .map((id) => rooms.find((r) => r.id === id))
     .filter((r): r is Room => Boolean(r));
@@ -159,7 +161,7 @@ export function HomeScreen({
           </div>
           <div className="no-scrollbar flex snap-x gap-2.5 overflow-x-auto pb-1">
             {favoriteRooms.map((fav) => {
-              const stat = getOccupancyStatus(fav.people, fav.capacity);
+              const stat = getOccupancyStatus(fav.people ?? fav.capacity, fav.capacity);
               return (
                 <button
                   key={fav.id}
@@ -206,7 +208,7 @@ export function HomeScreen({
           </button>
         </div>
 
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-4 gap-2">
           {buildingStats.map((item) => (
             <button
               key={item.code}
@@ -249,8 +251,11 @@ export function HomeScreen({
           onClick={() => onNavigate("detail", { roomId: bestRoom.id })}
           className="w-full overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] text-left shadow-[0_12px_28px_rgba(15,23,42,0.05)] transition-transform active:scale-[0.98]"
         >
-          <RoomPhoto src={bestRoom.image} alt={bestRoom.name} className="aspect-video w-full" />
-
+          <RoomPhoto
+            src={bestRoom.image ?? ""}
+            alt={bestRoom.name}
+            className="aspect-video w-full"
+          />
           <div className="flex items-center justify-between gap-3 p-3.5">
             <div className="min-w-0">
               <div className="text-xs font-semibold text-[var(--text-muted)]">

@@ -137,7 +137,9 @@ export function ReviewScreen({ room, formId, onSubmit, onValidationChange }: Rev
           </div>
           <h1 className="truncate text-base font-bold text-[var(--text-primary)]">{room.name}</h1>
           <div className="text-xs text-[var(--text-muted)]">
-            Hiện tại {room.people}/{room.capacity} người đang ngồi
+            {room.people !== undefined
+              ? `Hiện tại ${room.people}/${room.capacity} người đang ngồi`
+              : `Sức chứa ${room.capacity} chỗ theo TKB`}
           </div>
         </div>
       </section>

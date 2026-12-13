@@ -56,9 +56,7 @@ function getPomodoroState(seconds: number, mode: PomodoroMode) {
 
   return {
     display: formatDuration(remaining),
-    phaseLabel: isBreak
-      ? `Nghỉ ngắn · Chu kỳ #${cycleIndex}`
-      : `Tập trung · Chu kỳ #${cycleIndex}`,
+    phaseLabel: isBreak ? `Nghỉ ngắn · Chu kỳ #${cycleIndex}` : `Tập trung · Chu kỳ #${cycleIndex}`,
     progressPercent,
   };
 }
@@ -170,7 +168,7 @@ export function SessionScreen({
     );
   }
 
-  const zone = room.zones.find((z) => z.id === activeSession.zoneId) ?? room.zones[0];
+  const zone = room.zones?.find((z) => z.id === activeSession.zoneId) ?? room.zones?.[0];
   const startedTime = formatClockTime(activeSession.startedAt);
   const timerMode: PomodoroMode = activeSession.pomodoroMode ?? "stopwatch";
   const pomo = getPomodoroState(activeSession.seconds, timerMode);

@@ -24,6 +24,7 @@ import type {
   ReviewItem,
   Room,
   Screen,
+  SlotStatus,
   TimeSlot,
 } from "@/types/study";
 import {
@@ -83,7 +84,7 @@ export function RoomDetailScreen({
     >
       {/* Clean Hero Photo (Zero Overlays) + Structured Header */}
       <section className="overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] shadow-[0_14px_34px_rgba(15,23,42,0.06)]">
-        <RoomPhoto src={room.image} alt={room.name} className="aspect-video w-full" />
+        <RoomPhoto src={room.image ?? ""} alt={room.name} className="aspect-video w-full" />
 
         <div className="space-y-4 p-4">
           <div className="flex items-start justify-between gap-3">
@@ -110,13 +111,28 @@ export function RoomDetailScreen({
             </button>
           </div>
 
-          <OccupancyMeter people={room.people} capacity={room.capacity} />
+          {room.people !== undefined ? (
+            <OccupancyMeter people={room.people} capacity={room.capacity} />
+          ) : (
+            <div className="flex items-center justify-between gap-2 rounded-xl bg-[var(--surface-subtle)] px-3 py-2 text-xs">
+              <span className="font-semibold text-[var(--text-muted)]">Sức chứa theo TKB</span>
+              <span className="font-mono font-bold text-[var(--text-primary)]">
+                {room.capacity} chỗ
+              </span>
+            </div>
+          )}
 
           {/* Concise Amenities + Open Hours & Wayfinding */}
           <div className="space-y-1.5 border-t border-[var(--border-subtle)] pt-3 text-xs">
             <div className="flex items-center justify-between gap-2">
               <span className="font-semibold text-[var(--text-primary)]">
-                {room.sockets} ổ cắm · {room.temp}°C · {room.noise}
+                {[
+                  room.sockets !== undefined ? `${room.sockets} ổ cắm` : null,
+                  room.temp !== undefined ? `${room.temp}°C` : null,
+                  room.noise,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
               </span>
               <span
                 className={`shrink-0 font-bold ${
@@ -228,72 +244,74 @@ export function RoomDetailScreen({
       </section>
 
       {/* Per-Room Interactive Zone Selector */}
-      <section className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-4 shadow-[0_12px_30px_rgba(15,23,42,0.05)]">
-        <div>
-          <h2 className="text-base font-bold text-[var(--text-primary)]">
-            Chọn khu vực ngồi ({room.zones.length} dãy)
-          </h2>
-          <p className="text-xs text-[var(--text-muted)]">
-            Chạm trên sơ đồ hoặc danh sách bên dưới trước khi điểm danh
-          </p>
-        </div>
-
-        {/* Unified Spatial Mini-Map + Selected Zone Summary */}
-        <div className="rounded-xl bg-[var(--surface-subtle)] p-3">
-          <div className="mb-2 flex items-center justify-between text-[11px] font-medium text-[var(--text-muted)]">
-            <span>Cửa sổ</span>
-            <span>Tường ổ cắm</span>
+      {room.zones && room.zones.length > 0 && (
+        <section className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-4 shadow-[0_12px_30px_rgba(15,23,42,0.05)]">
+          <div>
+            <h2 className="text-base font-bold text-[var(--text-primary)]">
+              Chọn khu vực ngồi ({room.zones.length} dãy)
+            </h2>
+            <p className="text-xs text-[var(--text-muted)]">
+              Chạm trên sơ đồ hoặc danh sách bên dưới trước khi điểm danh
+            </p>
           </div>
-          <div className="grid grid-cols-3 gap-2">
-            {room.zones.map((zone) => {
-              const isSelected = zone.id === selectedZoneId;
-              const stat = getOccupancyStatus(zone.occupied, zone.seats);
-              const toneClass =
-                stat.status === "free"
-                  ? "border-emerald-500/35 bg-[var(--surface-card)] text-emerald-700 dark:text-emerald-300"
-                  : stat.status === "limited"
-                    ? "border-amber-500/35 bg-[var(--surface-card)] text-amber-700 dark:text-amber-300"
-                    : "border-rose-500/35 bg-[var(--surface-card)] text-rose-700 dark:text-rose-300";
-              return (
-                <button
-                  key={`map-${zone.id}`}
-                  type="button"
-                  onClick={() => onSelectZone(zone.id)}
-                  aria-pressed={isSelected}
-                  className={`flex flex-col items-center justify-center gap-0.5 rounded-xl border px-2 py-2.5 text-center transition-transform active:scale-[0.97] ${
-                    isSelected
-                      ? "border-[var(--accent)] bg-[var(--accent)] text-white shadow-sm"
-                      : toneClass
-                  }`}
-                >
-                  <span className="font-mono text-xs font-extrabold">{zone.label}</span>
-                  <span className="font-mono text-[11px] font-semibold">
-                    còn {stat.freeSeats}/{zone.seats}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-          <div className="mt-2 text-[11px] font-medium text-[var(--text-muted)]">Cửa ra vào</div>
-        </div>
 
-        {(() => {
-          const activeZone = room.zones.find((z) => z.id === selectedZoneId) ?? room.zones[0];
-          if (!activeZone) return null;
-          const zoneStat = getOccupancyStatus(activeZone.occupied, activeZone.seats);
-          return (
-            <div className="flex items-center justify-between gap-3 px-1 text-xs">
-              <span className="truncate font-medium text-[var(--text-muted)]">
-                <strong className="text-[var(--text-primary)]">{activeZone.label}</strong> ·{" "}
-                {activeZone.location}
-              </span>
-              <span className="shrink-0 font-mono font-bold text-emerald-700 dark:text-emerald-300">
-                {zoneStat.freeSeats} trống · {activeZone.sockets} ổ
-              </span>
+          {/* Unified Spatial Mini-Map + Selected Zone Summary */}
+          <div className="rounded-xl bg-[var(--surface-subtle)] p-3">
+            <div className="mb-2 flex items-center justify-between text-[11px] font-medium text-[var(--text-muted)]">
+              <span>Cửa sổ</span>
+              <span>Tường ổ cắm</span>
             </div>
-          );
-        })()}
-      </section>
+            <div className="grid grid-cols-3 gap-2">
+              {room.zones.map((zone) => {
+                const isSelected = zone.id === selectedZoneId;
+                const stat = getOccupancyStatus(zone.occupied, zone.seats);
+                const toneClass =
+                  stat.status === "free"
+                    ? "border-emerald-500/35 bg-[var(--surface-card)] text-emerald-700 dark:text-emerald-300"
+                    : stat.status === "limited"
+                      ? "border-amber-500/35 bg-[var(--surface-card)] text-amber-700 dark:text-amber-300"
+                      : "border-rose-500/35 bg-[var(--surface-card)] text-rose-700 dark:text-rose-300";
+                return (
+                  <button
+                    key={`map-${zone.id}`}
+                    type="button"
+                    onClick={() => onSelectZone(zone.id)}
+                    aria-pressed={isSelected}
+                    className={`flex flex-col items-center justify-center gap-0.5 rounded-xl border px-2 py-2.5 text-center transition-transform active:scale-[0.97] ${
+                      isSelected
+                        ? "border-[var(--accent)] bg-[var(--accent)] text-white shadow-sm"
+                        : toneClass
+                    }`}
+                  >
+                    <span className="font-mono text-xs font-extrabold">{zone.label}</span>
+                    <span className="font-mono text-[11px] font-semibold">
+                      còn {stat.freeSeats}/{zone.seats}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            <div className="mt-2 text-[11px] font-medium text-[var(--text-muted)]">Cửa ra vào</div>
+          </div>
+
+          {(() => {
+            const activeZone = room.zones.find((z) => z.id === selectedZoneId) ?? room.zones[0];
+            if (!activeZone) return null;
+            const zoneStat = getOccupancyStatus(activeZone.occupied, activeZone.seats);
+            return (
+              <div className="flex items-center justify-between gap-3 px-1 text-xs">
+                <span className="truncate font-medium text-[var(--text-muted)]">
+                  <strong className="text-[var(--text-primary)]">{activeZone.label}</strong> ·{" "}
+                  {activeZone.location}
+                </span>
+                <span className="shrink-0 font-mono font-bold text-emerald-700 dark:text-emerald-300">
+                  {zoneStat.freeSeats} trống · {activeZone.sockets} ổ
+                </span>
+              </div>
+            );
+          })()}
+        </section>
+      )}
 
       {/* Community Reviews & Reports */}
       <section className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-4 shadow-[0_12px_30px_rgba(15,23,42,0.05)]">
@@ -386,6 +404,8 @@ interface RoomDetailFooterProps {
   room: Room;
   selectedZoneId: string;
   activeSession: ActiveSession | null;
+  inUse: boolean;
+  currentStatus: SlotStatus | null;
   onCheckIn: (roomId: string, zoneId: string) => void;
   onGoSession: () => void;
 }
@@ -394,11 +414,13 @@ export function RoomDetailFooter({
   room,
   selectedZoneId,
   activeSession,
+  inUse,
+  currentStatus,
   onCheckIn,
   onGoSession,
 }: RoomDetailFooterProps) {
   const isCurrentRoomActive = activeSession?.roomId === room.id;
-  const selectedZone = room.zones.find((z) => z.id === selectedZoneId) ?? room.zones[0];
+  const selectedZone = room.zones?.find((z) => z.id === selectedZoneId) ?? room.zones?.[0];
   const isSwitching = activeSession !== null && activeSession.roomId !== room.id;
 
   return (
@@ -418,7 +440,10 @@ export function RoomDetailFooter({
           <div className="flex items-center justify-between gap-2 text-xs text-[var(--text-muted)]">
             <span className="inline-flex items-center gap-1 truncate">
               <MapPin size={13} aria-hidden="true" />
-              Khu vực: <strong className="text-[var(--text-primary)]">{selectedZone.label}</strong>
+              Khu vực:{" "}
+              <strong className="text-[var(--text-primary)]">
+                {selectedZone?.label ?? "Toàn phòng"}
+              </strong>
             </span>
             {isSwitching && (
               <span className="shrink-0 font-semibold text-amber-700 dark:text-amber-300">
@@ -428,11 +453,30 @@ export function RoomDetailFooter({
           </div>
           <button
             type="button"
-            onClick={() => onCheckIn(room.id, selectedZone.id)}
-            className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-3 text-sm font-bold text-white shadow-[0_12px_24px_rgba(185,28,28,0.26)] transition-transform hover:bg-[var(--accent-hover)] active:scale-[0.98]"
+            onClick={() => onCheckIn(room.id, selectedZone?.id ?? "")}
+            disabled={inUse || !selectedZone}
+            className={`flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold text-white shadow-[0_12px_24px_rgba(185,28,28,0.26)] transition-transform active:scale-[0.98] ${
+              inUse
+                ? "cursor-not-allowed bg-[var(--surface-subtle)] text-[var(--text-muted)] shadow-none"
+                : "bg-[var(--accent)] hover:bg-[var(--accent-hover)]"
+            }`}
           >
-            <Users size={18} weight="fill" aria-hidden="true" />
-            Tôi đang ngồi đây
+            {inUse ? (
+              <>
+                <Clock size={18} aria-hidden="true" />
+                Phòng đang có lớp học
+              </>
+            ) : currentStatus === "busy" ? (
+              <>
+                <Warning size={18} aria-hidden="true" />
+                Khung giờ này TKB đã xếp lớp
+              </>
+            ) : (
+              <>
+                <Users size={18} weight="fill" aria-hidden="true" />
+                Tôi đang ngồi đây
+              </>
+            )}
           </button>
         </div>
       )}

@@ -2,7 +2,7 @@ import { Buildings } from "@phosphor-icons/react";
 import { useState } from "react";
 
 interface RoomPhotoProps {
-  src: string;
+  src?: string;
   alt: string;
   className?: string;
 }
@@ -10,7 +10,7 @@ interface RoomPhotoProps {
 export function RoomPhoto({ src, alt, className = "" }: RoomPhotoProps) {
   const [failed, setFailed] = useState(false);
 
-  if (failed) {
+  if (!src || failed) {
     return (
       <div
         role="img"

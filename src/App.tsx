@@ -23,10 +23,13 @@ import type {
   ReviewOrigin,
   Room,
   Screen,
+  SlotStatus,
   StudyHistoryItem,
   ThemeMode,
   TimeSlot,
 } from "@/types/study";
+import { getCurrentTimeSlot } from "@/utils/format";
+import { getRoomSlotStatuses, getSemesterWeek, isRoomInUse } from "@/utils/timetable";
 
 const THEME_STORAGE_KEY = "hust-seatfinder-theme";
 const FAVORITES_STORAGE_KEY = "hust-seatfinder-favorites";
@@ -265,11 +268,27 @@ export default function App() {
   };
 
   const selectedRoom = rooms.find((r) => r.id === selectedRoomId) ?? rooms[0];
-  const selectedZoneId = selectedZoneByRoom[selectedRoom.id] ?? selectedRoom.zones[0]?.id ?? "";
+  // Trạng thái khung giờ được tính lại theo tuần hiện tại từ TKB.
+  const liveRooms = rooms.map((room) => ({
+    ...room,
+    slots: getRoomSlotStatuses(room.id) ?? room.slots,
+  }));
+  const liveSelectedRoom = liveRooms.find((r) => r.id === selectedRoom.id) ?? selectedRoom;
+  const selectedZoneId = selectedZoneByRoom[selectedRoom.id] ?? selectedRoom.zones?.[0]?.id ?? "";
+  const currentSlot = getCurrentTimeSlot();
+  const semesterWeek = getSemesterWeek();
+  const currentRoomStatus: SlotStatus | null = currentSlot
+    ? liveSelectedRoom.slots[currentSlot]
+    : null;
+  const selectedRoomInUse = isRoomInUse(selectedRoom.id);
 
   const handleCheckIn = (roomId: string, zoneId: string) => {
     if (activeSession?.roomId === roomId) {
       navigate("session");
+      return;
+    }
+    if (isRoomInUse(roomId)) {
+      notify(`Phòng ${roomId} đang có lớp học, không thể vào ngồi lúc này`);
       return;
     }
 
@@ -278,8 +297,8 @@ export default function App() {
         if (activeSession && room.id === activeSession.roomId) {
           return {
             ...room,
-            people: Math.max(0, room.people - 1),
-            zones: room.zones.map((z) =>
+            people: Math.max(0, (room.people ?? 0) - 1),
+            zones: room.zones?.map((z) =>
               z.id === activeSession.zoneId ? { ...z, occupied: Math.max(0, z.occupied - 1) } : z,
             ),
           };
@@ -287,8 +306,8 @@ export default function App() {
         if (room.id === roomId) {
           return {
             ...room,
-            people: Math.min(room.capacity, room.people + 1),
-            zones: room.zones.map((z) =>
+            people: Math.min(room.capacity, (room.people ?? 0) + 1),
+            zones: room.zones?.map((z) =>
               z.id === zoneId ? { ...z, occupied: Math.min(z.seats, z.occupied + 1) } : z,
             ),
           };
@@ -314,7 +333,7 @@ export default function App() {
     const endedRoomId = activeSession.roomId;
     const endedZoneId = activeSession.zoneId;
     const endedRoom = rooms.find((r) => r.id === endedRoomId);
-    const endedZone = endedRoom?.zones.find((z) => z.id === endedZoneId);
+    const endedZone = endedRoom?.zones?.find((z) => z.id === endedZoneId);
     const durationSeconds = Math.max(1, Math.floor((Date.now() - activeSession.startedAt) / 1000));
 
     const historyEntry: StudyHistoryItem = {
@@ -335,8 +354,8 @@ export default function App() {
         room.id === endedRoomId
           ? {
               ...room,
-              people: Math.max(0, room.people - 1),
-              zones: room.zones.map((z) =>
+              people: Math.max(0, (room.people ?? 0) - 1),
+              zones: room.zones?.map((z) =>
                 z.id === endedZoneId ? { ...z, occupied: Math.max(0, z.occupied - 1) } : z,
               ),
             }
@@ -467,7 +486,7 @@ export default function App() {
       case "schedule":
         return {
           title: "Sơ đồ tòa & Lịch",
-          subtitle: "Theo dõi tầng, dãy và giờ trống",
+          subtitle: `Theo dõi tầng, dãy và giờ trống${semesterWeek >= 1 && semesterWeek <= 20 ? ` · Tuần ${semesterWeek}` : ""}`,
           showBottomNav: true,
         };
       case "session":
@@ -504,6 +523,8 @@ export default function App() {
         room={selectedRoom}
         selectedZoneId={selectedZoneId}
         activeSession={activeSession}
+        inUse={selectedRoomInUse}
+        currentStatus={currentRoomStatus}
         onCheckIn={handleCheckIn}
         onGoSession={() => navigate("session")}
       />
@@ -543,7 +564,7 @@ export default function App() {
 
       {screen === "list" && (
         <RoomListScreen
-          rooms={rooms}
+          rooms={liveRooms}
           reviewsByRoom={reviewsByRoom}
           favoriteRoomIds={favoriteRoomIds}
           filters={listFilters}
@@ -556,7 +577,7 @@ export default function App() {
 
       {screen === "schedule" && (
         <ScheduleScreen
-          rooms={rooms}
+          rooms={liveRooms}
           building={scheduleBuilding}
           onChangeBuilding={setScheduleBuilding}
           onNavigate={navigate}
@@ -565,7 +586,7 @@ export default function App() {
 
       {screen === "detail" && (
         <RoomDetailScreen
-          room={selectedRoom}
+          room={liveSelectedRoom}
           reviews={reviewsByRoom[selectedRoom.id] ?? []}
           initialSlot={selectedSlot}
           selectedZoneId={selectedZoneId}

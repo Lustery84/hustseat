@@ -26,7 +26,12 @@ import type {
   Screen,
   TimeSlot,
 } from "@/types/study";
-import { getOpenHoursStatus, getSlotStatusLabel, normalizeVietnamese } from "@/utils/format";
+import {
+  getCurrentTimeSlot,
+  getOpenHoursStatus,
+  getSlotStatusLabel,
+  normalizeVietnamese,
+} from "@/utils/format";
 
 interface RoomListScreenProps {
   rooms: Room[];
@@ -40,7 +45,7 @@ interface RoomListScreenProps {
 }
 
 const TIME_OPTIONS: ("Hiện tại" | TimeSlot)[] = ["Hiện tại", ...TIME_SLOTS];
-const BUILDING_OPTIONS: ("Tất cả" | Building)[] = ["Tất cả", "TQB", "B1", "C7"];
+const BUILDING_OPTIONS: ("Tất cả" | Building)[] = ["Tất cả", "TQB", "B1", "C7", "D9"];
 
 export function RoomListScreen({
   rooms,
@@ -84,18 +89,24 @@ export function RoomListScreen({
         }
         if (filters.availableOnly) {
           if (filters.time === "Hiện tại") {
-            if (room.people >= room.capacity) return false;
+            const currentSlot = getCurrentTimeSlot();
+            if (currentSlot) {
+              if (room.slots[currentSlot] === "busy") return false;
+            } else {
+              const people = room.people ?? room.capacity;
+              if (people >= room.capacity) return false;
+            }
           } else {
             if (room.slots[filters.time] === "busy") return false;
           }
         }
-        if (filters.socketOnly && room.sockets < 20) {
+        if (filters.socketOnly && (room.sockets ?? 0) < 20) {
           return false;
         }
-        if (filters.coolOnly && room.temp > 25) {
+        if (filters.coolOnly && (room.temp ?? 99) > 25) {
           return false;
         }
-        if (filters.quietOnly && room.noise === "Thảo luận") {
+        if (filters.quietOnly && (!room.noise || room.noise === "Thảo luận")) {
           return false;
         }
         if (filters.groupOnly && room.noise !== "Thảo luận") {
@@ -118,12 +129,12 @@ export function RoomListScreen({
           if (slotDiff !== 0) return slotDiff;
         }
         if (filters.sortBy === "most_sockets") {
-          return b.sockets - a.sockets;
+          return (b.sockets ?? 0) - (a.sockets ?? 0);
         }
         if (filters.sortBy === "least_crowded") {
-          return a.people / a.capacity - b.people / b.capacity;
+          return (a.people ?? a.capacity) / a.capacity - (b.people ?? b.capacity) / b.capacity;
         }
-        return b.capacity - b.people - (a.capacity - a.people);
+        return b.capacity - (b.people ?? b.capacity) - (a.capacity - (a.people ?? a.capacity));
       });
   }, [rooms, filters]);
 
@@ -197,7 +208,7 @@ export function RoomListScreen({
         </div>
 
         {/* Building Segmented Control */}
-        <div className="grid grid-cols-4 gap-1 rounded-xl bg-[var(--surface-subtle)] p-1">
+        <div className="grid grid-cols-5 gap-1 rounded-xl bg-[var(--surface-subtle)] p-1">
           {BUILDING_OPTIONS.map((item) => {
             const active = filters.building === item;
             return (
@@ -363,7 +374,7 @@ export function RoomListScreen({
                 className="flex w-full items-start gap-3.5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3.5 text-left shadow-[0_12px_30px_rgba(15,23,42,0.05)] transition-transform hover:border-[var(--accent-border)] active:scale-[0.98]"
               >
                 <RoomPhoto
-                  src={room.image}
+                  src={room.image ?? ""}
                   alt={room.name}
                   className="h-[76px] w-[76px] shrink-0 rounded-xl"
                 />
@@ -413,7 +424,11 @@ export function RoomListScreen({
                             : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                         }`}
                       >
-                        <Heart size={16} weight={isFavorite ? "fill" : "regular"} aria-hidden="true" />
+                        <Heart
+                          size={16}
+                          weight={isFavorite ? "fill" : "regular"}
+                          aria-hidden="true"
+                        />
                       </span>
                       <CaretRight
                         size={18}
@@ -440,8 +455,17 @@ export function RoomListScreen({
                         {getSlotStatusLabel(selectedSlotStatus)}
                       </span>
                     </div>
-                  ) : (
+                  ) : room.people !== undefined ? (
                     <OccupancyMeter people={room.people} capacity={room.capacity} compact />
+                  ) : (
+                    <div className="flex items-center justify-between gap-2 pt-0.5 text-xs">
+                      <span className="font-medium text-[var(--text-muted)]">
+                        Sức chứa theo TKB
+                      </span>
+                      <span className="font-mono font-bold text-[var(--text-primary)]">
+                        {room.capacity} chỗ
+                      </span>
+                    </div>
                   )}
                 </div>
               </button>
