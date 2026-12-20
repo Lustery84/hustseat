@@ -28,6 +28,7 @@ import type {
   TimeSlot,
 } from "@/types/study";
 import {
+  formatClock,
   getCurrentTimeSlot,
   getLastUpdatedLabel,
   getOpenHoursStatus,
@@ -276,7 +277,7 @@ export function RoomListScreen({
                       }`}
                     >
                       {period
-                        ? `${period.shortLabel} · ${period.label.split("· ")[1].split("–")[0]}`
+                        ? `${period.shortLabel} · ${formatClock(period.start)}`
                         : slot}
                     </button>
                   );
