@@ -17,7 +17,8 @@ import type {
   Screen,
   StudyHistoryItem,
 } from "@/types/study";
-import { formatClockTime, formatDuration } from "@/utils/format";
+import { formatClockTime, formatDuration, getLastUpdatedLabel } from "@/utils/format";
+import { DAY_LABELS, getNextSessionStart } from "@/utils/timetable";
 
 interface SessionScreenProps {
   activeSession: ActiveSession | null;
@@ -172,7 +173,20 @@ export function SessionScreen({
   const startedTime = formatClockTime(activeSession.startedAt);
   const timerMode: PomodoroMode = activeSession.pomodoroMode ?? "stopwatch";
   const pomo = getPomodoroState(activeSession.seconds, timerMode);
-  const currentPulse = activeSession.crowdPulse ?? room.crowdPulse;
+  // Báo cáo mật độ tự hết hạn khi lớp kế tiếp bắt đầu (hoặc sau 4 giờ).
+  const report = room.crowdReport;
+  const reportExpired = report ? Date.now() >= report.expiresAt : false;
+  const currentPulse = reportExpired ? undefined : (activeSession.crowdPulse ?? room.crowdPulse);
+  const pulseReportedAt = activeSession.crowdUpdatedAt ?? report?.updatedAt;
+  const nextSessionStart = getNextSessionStart(room.id);
+  const nextSessionLabel = (() => {
+    if (nextSessionStart === null) return null;
+    const next = new Date(nextSessionStart);
+    const now = new Date();
+    const sameDay = next.toDateString() === now.toDateString();
+    const time = `${String(next.getHours()).padStart(2, "0")}:${String(next.getMinutes()).padStart(2, "0")}`;
+    return sameDay ? `hôm nay ${time}` : `${DAY_LABELS[next.getDay()]} ${time}`;
+  })();
 
   return (
     <motion.div
@@ -304,6 +318,25 @@ export function SessionScreen({
             );
           })}
         </div>
+
+        <p className="text-[11px] font-medium text-[var(--text-muted)]">
+          {pulseReportedAt
+            ? (() => {
+                const { label, stale } = getLastUpdatedLabel(pulseReportedAt);
+                return (
+                  <span
+                    className={stale ? "font-bold text-amber-700 dark:text-amber-300" : undefined}
+                  >
+                    {label}
+                    {stale ? " · số liệu có thể đã cũ, hãy cập nhật lại" : ""}
+                  </span>
+                );
+              })()
+            : "Chưa có báo cáo mật độ cho phòng này."}
+          {nextSessionLabel
+            ? ` · Tự đặt lại khi lớp kế tiếp bắt đầu (${nextSessionLabel}).`
+            : " · Không còn lớp nào trong 7 ngày tới."}
+        </p>
       </section>
 
       {/* Compact Actions: End Session + Review */}

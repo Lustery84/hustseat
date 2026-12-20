@@ -16,6 +16,7 @@ import type {
   ActiveSession,
   Building,
   CrowdPulse,
+  CrowdReport,
   ListFilters,
   NavigateOptions,
   NotificationItem,
@@ -29,7 +30,12 @@ import type {
   TimeSlot,
 } from "@/types/study";
 import { getCurrentTimeSlot } from "@/utils/format";
-import { getRoomSlotStatuses, getSemesterWeek, isRoomInUse } from "@/utils/timetable";
+import {
+  getRoomSlotStatuses,
+  getSemesterWeek,
+  isRoomInUse,
+  getNextSessionStart,
+} from "@/utils/timetable";
 
 const THEME_STORAGE_KEY = "hust-seatfinder-theme";
 const FAVORITES_STORAGE_KEY = "hust-seatfinder-favorites";
@@ -393,11 +399,22 @@ export default function App() {
   };
 
   const handleCrowdPulse = (roomId: string, pulse: CrowdPulse) => {
+    const updatedAt = Date.now();
+    const nextClass = getNextSessionStart(roomId);
+    const crowdReport: CrowdReport = {
+      pulse,
+      updatedAt,
+      expiresAt: nextClass ?? updatedAt + 4 * 60 * 60 * 1000,
+    };
     setRooms((current) =>
-      current.map((room) => (room.id === roomId ? { ...room, crowdPulse: pulse } : room)),
+      current.map((room) =>
+        room.id === roomId ? { ...room, crowdPulse: pulse, crowdReport } : room,
+      ),
     );
     setActiveSession((current) =>
-      current && current.roomId === roomId ? { ...current, crowdPulse: pulse } : current,
+      current && current.roomId === roomId
+        ? { ...current, crowdPulse: pulse, crowdUpdatedAt: updatedAt }
+        : current,
     );
     const label =
       pulse === "thoang" ? "Phòng thoáng" : pulse === "dong" ? "Đang đông dần" : "Sắp hết chỗ";
