@@ -12,6 +12,7 @@ import { useEffect, useMemo, useState } from "react";
 import { BUILDING_INFO } from "@/data/rooms";
 import type { Building, NavigateOptions, Room, Screen } from "@/types/study";
 import { DAY_LABELS, getRoomDaySessions, getSemesterWeek } from "@/utils/timetable";
+import { shortenSubject, formatClock } from "@/utils/format";
 
 interface ScheduleScreenProps {
   rooms: Room[];
@@ -33,10 +34,6 @@ function addDays(date: Date, days: number): Date {
 
 function formatShortDate(date: Date): string {
   return `${date.getDate()}/${date.getMonth() + 1}`;
-}
-
-function formatClock(minutes: number): string {
-  return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}`;
 }
 
 export function ScheduleScreen({
@@ -350,10 +347,10 @@ export function ScheduleScreen({
                           <span
                             key={`${block.start}-${index}`}
                             title={`${block.subject} · ${formatClock(block.start)}-${formatClock(block.end)}`}
-                            className="absolute top-1 bottom-1 overflow-hidden rounded-md bg-[var(--accent)]/85 px-1.5 py-1 text-[10px] font-semibold leading-tight text-white"
+                            className="absolute top-1 bottom-1 overflow-hidden rounded-md bg-[var(--accent)] px-1.5 py-1 text-[10px] font-bold leading-tight text-white shadow-sm"
                             style={{ left: `${left}%`, width: `${width}%` }}
                           >
-                            <span className="line-clamp-2">{block.subject}</span>
+                            <span className="line-clamp-2">{shortenSubject(block.subject)}</span>
                           </span>
                         );
                       })}
@@ -398,8 +395,7 @@ export function ScheduleScreen({
 
         <div className="flex flex-wrap items-center gap-3 px-1 text-[11px] font-medium text-[var(--text-muted)]">
           <span className="inline-flex items-center gap-1">
-            <span className="h-2.5 w-4 rounded bg-[var(--accent)]/85" aria-hidden="true" /> Có
-            lớp/thi
+            <span className="h-2.5 w-4 rounded bg-[var(--accent)]" aria-hidden="true" /> Có lớp/thi
           </span>
           <span className="inline-flex items-center gap-1">
             <span className="h-3 w-px bg-rose-500" aria-hidden="true" /> Hiện tại
