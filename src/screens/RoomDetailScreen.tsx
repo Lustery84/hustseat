@@ -17,7 +17,9 @@ import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useState } from "react";
 import { OccupancyMeter } from "@/components/OccupancyMeter";
 import { RoomPhoto } from "@/components/RoomPhoto";
-import { TIME_SLOTS } from "@/data/rooms";
+import { SLOT_PERIODS } from "@/types/study";
+import { formatClock, getLastUpdatedLabel } from "@/utils/format";
+import { DAY_LABELS, getCurrentSession, getNextSessionStart } from "@/utils/timetable";
 import type {
   ActiveSession,
   NavigateOptions,
@@ -58,8 +60,7 @@ export function RoomDetailScreen({
   onOpenReview,
 }: RoomDetailScreenProps) {
   const reduceMotion = useReducedMotion();
-  const [selectedSlot, setSelectedSlot] = useState<TimeSlot>(initialSlot ?? TIME_SLOTS[0]);
-
+  const [selectedSlot, setSelectedSlot] = useState<TimeSlot>(initialSlot ?? SLOT_PERIODS[0].key);
   useEffect(() => {
     if (initialSlot) {
       setSelectedSlot(initialSlot);
@@ -74,6 +75,20 @@ export function RoomDetailScreen({
       : null;
 
   const openStatus = getOpenHoursStatus(room.openHours);
+  const currentSession = getCurrentSession(room.id);
+  const nextStart = getNextSessionStart(room.id);
+  const nextSessionLabel = (() => {
+    if (nextStart === null) return null;
+    const next = new Date(nextStart);
+    const now = new Date();
+    const time = `${String(next.getHours()).padStart(2, "0")}:${String(next.getMinutes()).padStart(2, "0")}`;
+    return next.toDateString() === now.toDateString()
+      ? `hôm nay ${time}`
+      : `${DAY_LABELS[next.getDay()]} ${time}`;
+  })();
+  const report = room.crowdReport;
+  const reportExpired = report ? Date.now() >= report.expiresAt : false;
+  const reportLabel = report && !reportExpired ? getLastUpdatedLabel(report.updatedAt) : null;
 
   return (
     <motion.div
@@ -154,6 +169,56 @@ export function RoomDetailScreen({
         </div>
       </section>
 
+      {/* Live class status from the timetable */}
+      <section
+        aria-label="Trạng thái phòng theo thời khóa biểu"
+        className={`rounded-2xl border p-4 ${
+          currentSession
+            ? "border-rose-300/80 bg-rose-50 text-rose-950 dark:border-rose-500/35 dark:bg-rose-500/15 dark:text-rose-100"
+            : "border-emerald-300/80 bg-emerald-50 text-emerald-950 dark:border-emerald-500/35 dark:bg-emerald-500/15 dark:text-emerald-100"
+        }`}
+      >
+        <div className="flex items-start gap-2.5">
+          {currentSession ? (
+            <Prohibit
+              size={20}
+              weight="fill"
+              className="mt-0.5 shrink-0 text-rose-600 dark:text-rose-400"
+              aria-hidden="true"
+            />
+          ) : (
+            <Check
+              size={20}
+              weight="bold"
+              className="mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-400"
+              aria-hidden="true"
+            />
+          )}
+          <div className="space-y-0.5">
+            <h2 className="text-sm font-bold">
+              {currentSession ? "Đang có lớp học" : "Hiện đang trống, có thể vào ngồi"}
+            </h2>
+            <p className="text-sm leading-snug">
+              {currentSession
+                ? `${currentSession.subject} · đến ${formatClock(currentSession.end)}`
+                : nextSessionLabel
+                  ? `Lớp kế tiếp bắt đầu ${nextSessionLabel}.`
+                  : "Không có lớp nào trong 7 ngày tới."}
+            </p>
+            {reportLabel && (
+              <p
+                className={`text-xs font-semibold ${
+                  reportLabel.stale ? "text-amber-700 dark:text-amber-300" : "opacity-80"
+                }`}
+              >
+                Mật độ do sinh viên báo: {reportLabel.label}
+                {reportLabel.stale ? " · có thể đã cũ" : ""}
+              </p>
+            )}
+          </div>
+        </div>
+      </section>
+
       {/* Active Issue Alerts from Flow 6 */}
       {issueAlerts.length > 0 && (
         <section
@@ -200,7 +265,8 @@ export function RoomDetailScreen({
         </div>
 
         <div className="grid grid-cols-3 gap-2">
-          {TIME_SLOTS.map((slot) => {
+          {SLOT_PERIODS.map((period) => {
+            const slot = period.key;
             const status = room.slots[slot];
             const isSelected = selectedSlot === slot;
             const statusTone =
@@ -216,14 +282,25 @@ export function RoomDetailScreen({
                 type="button"
                 onClick={() => setSelectedSlot(slot)}
                 aria-pressed={isSelected}
-                className={`flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-xl border px-2 py-1.5 transition-transform active:scale-[0.98] ${
+                aria-label={period.label}
+                title={period.label}
+                className={`flex min-h-[56px] flex-col items-center justify-center gap-0.5 rounded-xl border px-2 py-1.5 transition-transform active:scale-[0.98] ${
                   isSelected
                     ? "border-[var(--accent)] bg-[var(--accent-tint)] ring-1 ring-[var(--accent)]"
-                    : "border-[var(--border-subtle)] bg-[var(--surface-subtle)]"
+                    : status === "busy"
+                      ? "border-rose-300/70 bg-rose-50 dark:border-rose-500/35 dark:bg-rose-500/15"
+                      : status === "limited"
+                        ? "border-amber-300/70 bg-amber-50 dark:border-amber-500/35 dark:bg-amber-500/15"
+                        : "border-emerald-300/70 bg-emerald-50 dark:border-emerald-500/35 dark:bg-emerald-500/15"
                 }`}
               >
                 <span className="font-mono text-sm font-bold tabular-nums text-[var(--text-primary)]">
-                  {slot}
+                  {period.shortLabel}
+                </span>
+                <span className="font-mono text-[10px] font-medium text-[var(--text-muted)]">
+                  {Math.floor(period.start / 60)}h–
+                  {Math.floor(period.end / 60)}h
+                  {period.end % 60 ? String(period.end % 60).padStart(2, "0") : ""}
                 </span>
                 <span
                   className={`inline-flex items-center gap-1 text-xs font-semibold ${statusTone}`}
@@ -454,7 +531,7 @@ export function RoomDetailFooter({
           <button
             type="button"
             onClick={() => onCheckIn(room.id, selectedZone?.id ?? "")}
-            disabled={inUse || !selectedZone}
+            disabled={inUse}
             className={`flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold text-white shadow-[0_12px_24px_rgba(185,28,28,0.26)] transition-transform active:scale-[0.98] ${
               inUse
                 ? "cursor-not-allowed bg-[var(--surface-subtle)] text-[var(--text-muted)] shadow-none"

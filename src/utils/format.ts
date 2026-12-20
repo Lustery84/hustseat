@@ -1,4 +1,5 @@
 import type { SlotStatus, TimeSlot } from "@/types/study";
+import { SLOT_PERIODS } from "@/types/study";
 
 export function normalizeVietnamese(value: string): string {
   return value
@@ -26,6 +27,10 @@ export function formatVietnameseDate(date = new Date()): string {
   return `Hôm nay, ${dayName} ${day}/${month}`;
 }
 
+export function formatClock(minutes: number): string {
+  return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+}
+
 export function formatClockTime(timestamp: number): string {
   const d = new Date(timestamp);
   const hh = String(d.getHours()).padStart(2, "0");
@@ -46,6 +51,39 @@ export function formatRelativeMinutes(timestamp: number): string {
   const diffHrs = Math.round(diffMin / 60);
   if (diffHrs < 24) return `${diffHrs} giờ trước`;
   return `${Math.round(diffHrs / 24)} ngày trước`;
+}
+
+/** Nhãn "Cập nhật lần cuối", kèm cảnh báo khi dữ liệu đã quá 30 phút. */
+export function getLastUpdatedLabel(
+  timestamp: number,
+  now = Date.now(),
+): { label: string; stale: boolean } {
+  const diffMin = Math.max(0, Math.floor((now - timestamp) / 60000));
+  const stale = diffMin >= 30;
+  if (diffMin < 1) return { label: "Vừa cập nhật", stale };
+  if (diffMin < 60) return { label: `Cập nhật ${diffMin} phút trước`, stale };
+  const hours = Math.floor(diffMin / 60);
+  const mins = diffMin % 60;
+  return {
+    label: `Cập nhật ${hours} giờ${mins > 0 ? ` ${mins} phút` : ""} trước`,
+    stale,
+  };
+}
+
+/** Tên môn rút gọn cho khối lịch hẹp: giữ từ đầu và viết tắt các từ sau. */
+export function shortenSubject(subject: string, maxWords = 3): string {
+  const words = subject.split(/\s+/).filter(Boolean);
+  if (words.length <= maxWords) return subject;
+  const abbreviations = new Map<string, number>();
+  const kept = words.slice(0, maxWords).map((word) => word);
+  for (const word of words.slice(maxWords)) {
+    const initial = word[0].toUpperCase();
+    abbreviations.set(initial, (abbreviations.get(initial) ?? 0) + 1);
+  }
+  const suffix = [...abbreviations.entries()]
+    .map(([initial, count]) => (count > 1 ? `${initial}${count}` : initial))
+    .join("");
+  return `${kept.join(" ")} ${suffix}`.trim();
 }
 
 export function getOccupancyStatus(
@@ -77,11 +115,9 @@ export function getSlotStatusLabel(status: SlotStatus): string {
 
 // Khung giờ 2 tiếng gần nhất với thời điểm hiện tại (07, 09, 11, 13, 15, 17).
 export function getCurrentTimeSlot(now = new Date()): TimeSlot | null {
-  const hour = now.getHours();
-  if (hour < 7 || hour >= 19) return null;
-  const slotHour = hour % 2 === 0 ? hour - 1 : hour;
-  const clamped = Math.min(17, Math.max(7, slotHour));
-  return `${String(clamped).padStart(2, "0")}:00` as TimeSlot;
+  const nowMin = now.getHours() * 60 + now.getMinutes();
+  const period = SLOT_PERIODS.find((p) => p.start <= nowMin && nowMin < p.end);
+  return period ? period.key : null;
 }
 
 export function getSlotForecastNote(slot: string, status: SlotStatus): string {

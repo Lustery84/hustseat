@@ -17,6 +17,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { OccupancyMeter } from "@/components/OccupancyMeter";
 import { RoomPhoto } from "@/components/RoomPhoto";
 import { DEFAULT_FILTERS, TIME_SLOTS } from "@/data/rooms";
+import { SLOT_PERIODS } from "@/types/study";
 import type {
   Building,
   ListFilters,
@@ -28,6 +29,7 @@ import type {
 } from "@/types/study";
 import {
   getCurrentTimeSlot,
+  getLastUpdatedLabel,
   getOpenHoursStatus,
   getSlotStatusLabel,
   normalizeVietnamese,
@@ -208,15 +210,21 @@ export function RoomListScreen({
         </div>
 
         {/* Building Segmented Control */}
-        <div className="grid grid-cols-5 gap-1 rounded-xl bg-[var(--surface-subtle)] p-1">
+        <div className="no-scrollbar flex gap-1 overflow-x-auto rounded-xl bg-[var(--surface-subtle)] p-1">
           {BUILDING_OPTIONS.map((item) => {
             const active = filters.building === item;
+            const label =
+              item === "Tất cả"
+                ? "Tất cả"
+                : item === "TQB"
+                  ? "TQB · Thư viện"
+                  : `${item} · Nhà ${item}`;
             return (
               <button
                 key={item}
                 type="button"
                 onClick={() => update({ building: item })}
-                className={`relative min-h-[36px] rounded-lg px-2 py-1 text-xs font-semibold transition-colors ${
+                className={`relative min-h-[36px] shrink-0 whitespace-nowrap rounded-lg px-3 py-1 text-xs font-semibold transition-colors ${
                   active
                     ? "text-white"
                     : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
@@ -234,7 +242,7 @@ export function RoomListScreen({
                     aria-hidden="true"
                   />
                 )}
-                <span className="relative z-10">{item}</span>
+                <span className="relative z-10">{label}</span>
               </button>
             );
           })}
@@ -253,18 +261,23 @@ export function RoomListScreen({
               <div className="no-scrollbar flex snap-x gap-1.5 overflow-x-auto pb-1">
                 {TIME_OPTIONS.map((slot) => {
                   const active = filters.time === slot;
+                  const period =
+                    slot === "Hiện tại" ? null : SLOT_PERIODS.find((p) => p.key === slot);
                   return (
                     <button
                       key={slot}
                       type="button"
                       onClick={() => update({ time: slot })}
+                      title={period?.label}
                       className={`min-h-[34px] shrink-0 snap-start rounded-lg border px-3 py-1 text-xs font-semibold whitespace-nowrap transition-transform active:scale-[0.98] ${
                         active
                           ? "border-[var(--accent)] bg-[var(--accent)] text-white"
                           : "border-[var(--border-subtle)] bg-[var(--surface-subtle)] text-[var(--text-primary)]"
                       }`}
                     >
-                      {slot}
+                      {period
+                        ? `${period.shortLabel} · ${period.label.split("· ")[1].split("–")[0]}`
+                        : slot}
                     </button>
                   );
                 })}
@@ -360,6 +373,11 @@ export function RoomListScreen({
             const openStatus = getOpenHoursStatus(room.openHours);
             const selectedSlotStatus =
               filters.time === "Hiện tại" ? null : room.slots[filters.time];
+            const report = room.crowdReport;
+            const reportLabel =
+              report && Date.now() < report.expiresAt
+                ? getLastUpdatedLabel(report.updatedAt)
+                : null;
 
             return (
               <button
@@ -465,6 +483,25 @@ export function RoomListScreen({
                       <span className="font-mono font-bold text-[var(--text-primary)]">
                         {room.capacity} chỗ
                       </span>
+                    </div>
+                  )}
+
+                  {reportLabel && (
+                    <div
+                      className={`flex items-center justify-between gap-2 text-[11px] font-medium ${
+                        reportLabel.stale
+                          ? "text-amber-700 dark:text-amber-300"
+                          : "text-[var(--text-muted)]"
+                      }`}
+                    >
+                      <span>
+                        {report?.pulse === "thoang"
+                          ? "Phòng thoáng"
+                          : report?.pulse === "dong"
+                            ? "Đang đông dần"
+                            : "Sắp hết chỗ"}
+                      </span>
+                      <span>{reportLabel.label}</span>
                     </div>
                   )}
                 </div>
