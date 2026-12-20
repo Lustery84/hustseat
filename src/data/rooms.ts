@@ -6,9 +6,10 @@ import type {
   Room,
   TimeSlot,
 } from "@/types/study";
+import { SLOT_PERIODS } from "@/types/study";
 import { ALL_FREE_SLOTS, getRoomSlotStatuses } from "@/utils/timetable";
 
-export const TIME_SLOTS: TimeSlot[] = ["07:00", "09:00", "11:00", "13:00", "15:00", "17:00"];
+export const TIME_SLOTS: TimeSlot[] = SLOT_PERIODS.map((period) => period.key);
 
 export const BUILDING_INFO: Record<Building, { code: Building; name: string; shortName: string }> =
   {

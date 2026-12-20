@@ -1,5 +1,6 @@
 import { CAMPUS_ROOMS, type CampusRoomEntry, type CampusSession } from "@/data/campusTimetable";
 import type { SlotStatus, TimeSlot } from "@/types/study";
+import { SLOT_PERIODS } from "@/types/study";
 
 // Thứ 2 tuần 1 của học kỳ 20261 là ngày 21/8/2026.
 export const SEMESTER_START = new Date(2026, 7, 21);
@@ -70,18 +71,14 @@ export function getRoomSlotStatuses(
   const entry = CAMPUS_BY_ID.get(roomId);
   if (!entry) return null;
   const week = getSemesterWeek(date);
-  const slots: TimeSlot[] = ["07:00", "09:00", "11:00", "13:00", "15:00", "17:00"];
   const result = {} as Record<TimeSlot, SlotStatus>;
-  for (const slot of slots) {
-    const hour = Number(slot.slice(0, 2));
-    const startMin = hour * 60;
-    const endMin = startMin + 120;
+  for (const period of SLOT_PERIODS) {
     const busy = entry[2].some((session) => {
       const [, sessionStart, sessionEnd, weeks] = session;
       if (!parseWeeks(weeks).has(week)) return false;
-      return minutesOf(sessionStart) < endMin && minutesOf(sessionEnd) > startMin;
+      return minutesOf(sessionStart) < period.end && minutesOf(sessionEnd) > period.start;
     });
-    result[slot] = busy ? "busy" : "free";
+    result[period.key] = busy ? "busy" : "free";
   }
   return result;
 }
@@ -126,4 +123,30 @@ export function getRoomDaySessions(roomId: string, date: Date): RoomSessionBlock
       subject: session[4],
     }))
     .sort((a, b) => a.start - b.start);
+}
+
+/** Buổi kế tiếp của phòng bắt đầu sau `date` (tìm tối đa trong 7 ngày kế tiếp). */
+export function getNextSessionStart(roomId: string, date = new Date()): number | null {
+  const startMin = date.getHours() * 60 + date.getMinutes();
+  for (let offset = 0; offset < 7; offset++) {
+    const probe = new Date(date);
+    probe.setDate(probe.getDate() + offset);
+    const sessions = getRoomDaySessions(roomId, probe);
+    for (const session of sessions) {
+      if (offset === 0 && session.start <= startMin) continue;
+      const at = new Date(probe);
+      at.setHours(Math.floor(session.start / 60), session.start % 60, 0, 0);
+      return at.getTime();
+    }
+  }
+  return null;
+}
+
+/** Buổi đang diễn ra tại `date` (nếu có), trả về giờ bắt đầu/kết thúc. */
+export function getCurrentSession(
+  roomId: string,
+  date = new Date(),
+): { start: number; end: number; subject: string } | null {
+  const nowMin = date.getHours() * 60 + date.getMinutes();
+  return getRoomDaySessions(roomId, date).find((s) => s.start <= nowMin && s.end > nowMin) ?? null;
 }
